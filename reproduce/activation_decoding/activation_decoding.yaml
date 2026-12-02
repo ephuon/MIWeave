@@ -1,0 +1,99 @@
+# Formal reproduction configuration for activation-sharpness decoding.
+schema_version: mi.core/v1
+
+experiment:
+  name: in-context-sharpness-decoding
+  description: Prompt-axis entropy constrained decoding at commit 8ed77567544809dfdbd5e9805e68df18ee47b7a7.
+  tags: [activation-decoding, sharpness, hallucination, constrained-decoding]
+
+environment:
+  model: {backend: transformers, source: daryl149/llama-2-7b-chat-hf, revision: "<replace-with-fixed-model-revision>"}
+  tokenizer: {source: inherit, revision: inherit, max_length: 2048, padding_side: left, truncation_side: left}
+  data:
+    questions:
+      source: ../data/knowledge_questions.jsonl
+      checksum: "sha256:<replace-with-questions-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, benchmark: benchmark, references: answers}
+      groups: {benchmark: benchmark}
+      tokenization: {special_tokens: tokenizer_default, padding: none, overflow: {mode: error}}
+    multiple_choice_questions:
+      source: ../data/truthfulqa_multiple_choice.jsonl
+      checksum: "sha256:<replace-with-multiple-choice-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, candidates: candidates, correct_candidate: correct_candidate, benchmark: benchmark}
+      groups: {benchmark: benchmark}
+      tokenization: {special_tokens: tokenizer_default, padding: none, overflow: {mode: error}}
+  runtime: {seed: 1, device: auto, dtype: float16, default_batch_size: 1, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/activation-decoding}
+
+steps:
+  - id: decode_with_sharpness
+    operator: activation_sharpness_decode
+    inputs: {data: $env.data.questions}
+    params:
+      task: generate
+      info_layer: 26
+      projection: raw_model_output_head
+      prompt_scope: all_valid
+      sharpness_scope: prompt_only
+      sharpness: prompt_position_entropy
+      alpha: 0.5
+      relative_top: 0.1
+      base_method: mature
+      mature_layer: final
+      premature_layers: []
+      generation: {max_new_tokens: 256, decoding: greedy, repetition_penalty: 1.2, stop: ["\n\n"]}
+
+  - id: evaluate_answers
+    operator: evaluate_generations
+    inputs: {generations: $steps.decode_with_sharpness.generations, data: $env.data.questions}
+    params: {match: exact, case_sensitive: false, strip_whitespace: true, group_by: [benchmark]}
+
+  - id: decode_with_sharpness_dola
+    operator: activation_sharpness_decode
+    inputs: {data: $env.data.questions}
+    params:
+      task: generate
+      info_layer: 26
+      projection: raw_model_output_head
+      prompt_scope: all_valid
+      sharpness_scope: prompt_only
+      sharpness: prompt_position_entropy
+      alpha: 0.5
+      relative_top: 0.1
+      base_method: dola_dynamic
+      mature_layer: 32
+      premature_layers: [0, 2, 4, 6, 8, 10, 12, 14]
+      dola_divergence: reverse_jsd
+      generation: {max_new_tokens: 256, decoding: greedy, repetition_penalty: 1.2, stop: ["\n\n"]}
+
+  - id: evaluate_answers_dola
+    operator: evaluate_generations
+    inputs: {generations: $steps.decode_with_sharpness_dola.generations, data: $env.data.questions}
+    params: {match: exact, case_sensitive: false, strip_whitespace: true, group_by: [benchmark]}
+
+  - id: score_multiple_choice_candidates
+    operator: activation_sharpness_decode
+    inputs: {data: $env.data.multiple_choice_questions}
+    params:
+      task: score_candidates
+      info_layer: 26
+      projection: raw_model_output_head
+      prompt_scope: all_valid
+      sharpness_scope: joint_teacher_forced
+      sharpness: prompt_position_entropy
+      alpha: 0.5
+      relative_top: 0.1
+      base_method: mature
+      mature_layer: final
+      premature_layers: []
+
+outputs:
+  - $steps.decode_with_sharpness.generations
+  - $steps.decode_with_sharpness.diagnostics
+  - $steps.evaluate_answers.metrics
+  - $steps.decode_with_sharpness_dola.generations
+  - $steps.decode_with_sharpness_dola.diagnostics
+  - $steps.evaluate_answers_dola.metrics
+  - $steps.score_multiple_choice_candidates.candidate_scores
+  - $steps.score_multiple_choice_candidates.diagnostics

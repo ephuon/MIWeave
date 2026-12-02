@@ -1,0 +1,57 @@
+# Formal reproduction configuration for checkpoint-series progress measures.
+schema_version: mi.core/v1
+
+experiment:
+  name: grokking-mainline-progress-measures
+  description: Modular-addition progress measures at repository commit 23d2c64dd1f8a5ca65efaf27e15c2b2cd47dedf1.
+  tags: [grokking, checkpoint-series, fourier, progress-measures]
+
+environment:
+  model:
+    backend: transformer_lens
+    source: ../models/modular_addition_architecture.json
+    revision: "sha256:<replace-with-architecture-sha256>"
+  tokenizer: {source: inherit, revision: inherit, max_length: 3, padding_side: right, truncation_side: right}
+  data:
+    modular_addition:
+      source: ../data/mod113_addition_grid.jsonl
+      checksum: "sha256:<replace-with-grid-sha256>"
+      loader: jsonl
+      fields: {id: id, a: a, b: b, c: c, input: token_sequence, split: split}
+      groups: {split: split}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  assets:
+    mainline_checkpoints:
+      source: ../assets/mod113_checkpoint_manifest.json
+      checksum: "sha256:<replace-with-manifest-sha256>"
+      kind: CheckpointSeriesManifest
+    mod113_fourier_basis:
+      source: ../assets/mod113_fourier_basis.npz
+      checksum: "sha256:<replace-with-basis-sha256>"
+      kind: tensor
+  runtime: {seed: 0, device: auto, dtype: float32, default_batch_size: 256, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/grokking-progress}
+
+steps:
+  - id: measure_grokking
+    operator: grokking.measure_checkpoint_series
+    inputs:
+      data: $env.data.modular_addition
+      checkpoints: $env.assets.mainline_checkpoints
+      fourier_basis: $env.assets.mod113_fourier_basis
+    params:
+      operation: modular_addition
+      modulus: 113
+      input_fields: [a, b]
+      target_field: c
+      split_group: split
+      train_value: train
+      test_value: test
+      key_frequencies: [14, 35, 41, 42, 52]
+      measures: [loss, accuracy, weight_l2, restricted_loss, restricted_accuracy, excluded_loss, excluded_accuracy, trig_loss, trig_accuracy, fourier_embedding_norm, fourier_neuron_energy, logit_frequency_coefficient]
+      embedding_component: {component: token_embedding.weight}
+      mlp_component: {component: mlp.post_activation, layer: 0}
+      unembedding_component: {component: unembedding.weight}
+      compute_dtype: float64
+
+outputs:
+  - $steps.measure_grokking.measures

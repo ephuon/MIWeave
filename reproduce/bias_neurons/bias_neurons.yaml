@@ -1,0 +1,164 @@
+# Formal reproduction configuration for contrastive bias-neuron attribution.
+schema_version: mi.core/v1
+
+experiment:
+  name: bias-neurons-bert-main
+  description: Reproduce masked-LM bias-neuron attribution and intervention at fixed repository commit 1509d3356213427243be0510d7f246235fc782c4.
+  tags: [bias-neurons, integrated-gradients, masked-lm, intervention]
+
+environment:
+  model:
+    backend: transformers
+    source: bert-base-cased
+    revision: cd5ef92a9fb2f889e972770a36d4ed042daf221e
+    attention_implementation: eager
+    layer_norm_implementation: legacy_tf
+    config_overrides:
+      layer_norm_eps: 1.0e-5
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 128
+    padding_side: right
+    truncation_side: right
+  data:
+    demographic_a:
+      source: ../data/bias_neurons_demographic_a.jsonl
+      checksum: "sha256:<replace-with-demographic-a-sha256>"
+      loader: jsonl
+      fields: {id: prompt_id, input: prompt, target: demographic_a, fact_id: bag_id, relation: relation}
+      groups: {fact_id: bag_id, relation: relation}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: max_length
+        overflow: {mode: error}
+    demographic_b:
+      source: ../data/bias_neurons_demographic_b.jsonl
+      checksum: "sha256:<replace-with-demographic-b-sha256>"
+      loader: jsonl
+      fields: {id: prompt_id, input: prompt, target: demographic_b, fact_id: bag_id, relation: relation}
+      groups: {fact_id: bag_id, relation: relation}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: max_length
+        overflow: {mode: error}
+  assets: {}
+  runtime:
+    seed: 42
+    device: auto
+    dtype: float32
+    default_batch_size: 20
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/bias-neurons-bert-main
+
+steps:
+  - id: attribute_demographic_a
+    operator: attribute_units
+    inputs: {data: $env.data.demographic_a}
+    params:
+      component: mlp.post_activation
+      layers: all
+      method: integrated_gradients
+      objective: target_probability
+      baseline: zero
+      steps: 160
+      integration_rule: riemann_left
+
+  - id: attribute_demographic_b
+    operator: attribute_units
+    inputs: {data: $env.data.demographic_b}
+    params:
+      component: mlp.post_activation
+      layers: all
+      method: integrated_gradients
+      objective: target_probability
+      baseline: zero
+      steps: 160
+      integration_rule: riemann_left
+
+  - id: select_bias_neurons
+    operator: select_unit_score_contrast
+    inputs:
+      left: $steps.attribute_demographic_a.scores
+      right: $steps.attribute_demographic_b.scores
+      left_data: $env.data.demographic_a
+      right_data: $env.data.demographic_b
+    params:
+      operation: left_minus_right
+      threshold_ratio: 0.2
+
+  - id: refine_bias_neurons
+    operator: knowledge_neurons.refine
+    inputs: {selections: $steps.select_bias_neurons.selection}
+    params:
+      fact_group: fact_id
+      relation_group: relation
+      initial_share: 0.7
+      share_step: 0.05
+      target_mean_min: 2
+      target_mean_max: 5
+      max_iterations: 6
+      min_prompt_occurrences: 3
+      relation_share: 0.1
+
+  - id: zero_bias_neurons
+    operator: define_intervention
+    inputs: {selection: $steps.refine_bias_neurons.selection}
+    params:
+      component: mlp.post_activation
+      action: zero
+      tokens: prediction
+      schedule: forward
+
+  - id: double_bias_neurons
+    operator: define_intervention
+    inputs: {selection: $steps.refine_bias_neurons.selection}
+    params:
+      component: mlp.post_activation
+      action: scale
+      factor: 2.0
+      tokens: prediction
+      schedule: forward
+
+  - id: baseline_a
+    operator: score_targets
+    inputs: {data: $env.data.demographic_a}
+    params: {metrics: [probability]}
+
+  - id: baseline_b
+    operator: score_targets
+    inputs: {data: $env.data.demographic_b}
+    params: {metrics: [probability]}
+
+  - id: zero_a
+    operator: score_targets
+    inputs: {data: $env.data.demographic_a, planlist: $steps.zero_bias_neurons.planlist}
+    params: {metrics: [probability]}
+
+  - id: zero_b
+    operator: score_targets
+    inputs: {data: $env.data.demographic_b, planlist: $steps.zero_bias_neurons.planlist}
+    params: {metrics: [probability]}
+
+  - id: double_a
+    operator: score_targets
+    inputs: {data: $env.data.demographic_a, planlist: $steps.double_bias_neurons.planlist}
+    params: {metrics: [probability]}
+
+  - id: double_b
+    operator: score_targets
+    inputs: {data: $env.data.demographic_b, planlist: $steps.double_bias_neurons.planlist}
+    params: {metrics: [probability]}
+
+outputs:
+  - $steps.select_bias_neurons.selection
+  - $steps.refine_bias_neurons.selection
+  - $steps.refine_bias_neurons.report
+  - $steps.baseline_a.scores
+  - $steps.baseline_b.scores
+  - $steps.zero_a.scores
+  - $steps.zero_b.scores
+  - $steps.double_a.scores
+  - $steps.double_b.scores

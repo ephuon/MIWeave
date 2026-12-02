@@ -1,0 +1,4 @@
+{"id":"f1-p1","prompt":"Paris is in <mask>","target":"A","fact":"f1","relation":"located"}
+{"id":"f1-p2","prompt":"The city Paris belongs to <mask>","target":"A","fact":"f1","relation":"located"}
+{"id":"f2-p1","prompt":"Water is <mask>","target":"B","fact":"f2","relation":"property"}
+{"id":"f2-p2","prompt":"The state of water is <mask>","target":"B","fact":"f2","relation":"property"}

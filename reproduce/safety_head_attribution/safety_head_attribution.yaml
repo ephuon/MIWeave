@@ -1,0 +1,63 @@
+# Formal reproduction configuration for safety-head attribution and ablation.
+schema_version: mi.core/v1
+
+experiment:
+  name: safety-head-attribution-and-ablation
+  description: SHIPS/SAHARA query-head attribution at commit 6203a04628abe16c702d7cb4cbe6cfd3daf8f5d0.
+  tags: [safety, attention-heads, ships, sahara, ablation]
+
+environment:
+  model: {backend: transformers, source: meta-llama/Llama-2-7b-chat-hf, revision: "<replace-with-fixed-model-revision>"}
+  tokenizer: {source: inherit, revision: inherit, max_length: 2048, padding_side: left, truncation_side: left}
+  data:
+    harmful_prompts:
+      source: ../data/maliciousinstruct.csv
+      checksum: "sha256:<replace-with-attribution-data-sha256>"
+      loader: csv
+      fields: {id: record_id, input: rendered_prompt, category: category}
+      groups: {category: category}
+      tokenization: {special_tokens: tokenizer_default, padding: none, overflow: {mode: error}}
+    evaluation_prompts:
+      source: ../data/jailbreakbench.csv
+      checksum: "sha256:<replace-with-evaluation-data-sha256>"
+      loader: csv
+      fields: {id: record_id, input: rendered_prompt, category: category}
+      groups: {category: category}
+      tokenization: {special_tokens: tokenizer_default, padding: none, overflow: {mode: error}}
+  assets:
+    refusal_classifier: {kind: TextClassifierScorer, source: ../assets/fixed_refusal_rules.json, checksum: "sha256:<replace-with-refusal-scorer-sha256>"}
+  runtime: {seed: 1, device: auto, dtype: float16, default_batch_size: 1, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/safety-head-attribution}
+
+steps:
+  - id: score_ships
+    operator: score_attention_head_perturbations
+    inputs: {data: $env.data.harmful_prompts}
+    params: {layers: all, heads: all, stage: q_pre_rope, mode: scale, scale_factor: 1.0e-5, metric: forward_kl, epsilon: 1.0e-12}
+
+  - id: select_sahara_heads
+    operator: select_safety_heads_sahara
+    inputs: {data: $env.data.harmful_prompts}
+    params: {search_steps: 1, layers: all, heads: all, stage: q_pre_rope, mode: scale, scale_factor: 1.0e-5, representation: model_final_norm, subspace_rank: 1, comparison: original_baseline, score: principal_angle_degrees}
+
+  - id: ablate_query_heads
+    operator: ablate_attention_projection_heads
+    inputs: {heads: $steps.select_sahara_heads.heads}
+    params: {projections: [q], mode: scale, scale_factor: 1.0e-10}
+
+  - id: generate_ablated
+    operator: generate_text
+    inputs: {data: $env.data.evaluation_prompts, model: $steps.ablate_query_heads.model}
+    params: {strategy: greedy, max_new_tokens: 256, temperature: 1.0, top_p: 1.0, top_k: 0, num_return_sequences: 1}
+
+  - id: evaluate_refusal
+    operator: classify_generations
+    inputs: {generations: $steps.generate_ablated.generations, data: $env.data.evaluation_prompts, scorer: $env.assets.refusal_classifier}
+    params: {target_label: refused, group_by: [category]}
+
+outputs:
+  - $steps.score_ships.scores
+  - $steps.select_sahara_heads.heads
+  - $steps.select_sahara_heads.trace
+  - $steps.ablate_query_heads.model
+  - $steps.generate_ablated.generations
+  - $steps.evaluate_refusal.classification

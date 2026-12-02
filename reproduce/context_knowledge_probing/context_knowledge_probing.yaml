@@ -1,0 +1,98 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: context-knowledge-single-task-token-heatmap
+  description: Produce a full-token, multi-component layer-wise probing table for exactly one context-knowledge task.
+  tags: [probing, context-knowledge, v-information, llama, token-heatmap]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Llama-2-7b-chat-hf
+    revision: f5db02db724555f92da89c216ac04704f23d4590
+    attention_implementation: eager
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 4096
+    padding_side: right
+    truncation_side: right
+
+  data:
+    context_probes:
+      source: ../data/context_knowledge_probe_task.jsonl
+      loader: jsonl
+      fields:
+        id: example_id
+        input: prompt
+        label: knowledge_label
+        probe_span: question_span
+        probe_token_roles: question_token_roles
+        task_id: task_id
+        fact_id: fact_id
+        scenario: scenario
+        irrelevant_evidence_count: irrelevant_evidence_count
+      groups:
+        task_id: task_id
+        fact_id: fact_id
+        scenario: scenario
+        irrelevant_evidence_count: irrelevant_evidence_count
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+  assets: {}
+
+  runtime:
+    seed: 0
+    device: auto
+    dtype: float16
+    default_batch_size: 4
+    num_workers: 0
+    deterministic: false
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/context-knowledge-single-task-token-heatmap
+
+steps:
+  - id: capture_question_states
+    operator: capture_activations
+    inputs:
+      data: $env.data.context_probes
+    params:
+      components: [layer.output, mlp.output, attention.output]
+      layers: all
+      tokens:
+        mode: span
+        field: probe_span
+        position: all
+      token_annotations: [probe_token_roles]
+
+  - id: fit_layerwise_probes
+    operator: train_probe
+    inputs:
+      activations: $steps.capture_question_states.activations
+      data: $env.data.context_probes
+    params:
+      group_by: task_id
+      train_fraction: 0.8
+      controls: [zero_input]
+      optimizer: adam
+      loss_input: probabilities
+      batch_size: 4
+      learning_rate: 0.0001
+      epochs: 15
+      weight_decay: 0
+
+  - id: layerwise_v_information
+    operator: compute_v_information
+    inputs:
+      predictions: $steps.fit_layerwise_probes.predictions
+    params:
+      log_base: 2
+      probability_offset: 0.01
+
+outputs:
+  - $steps.layerwise_v_information.metrics

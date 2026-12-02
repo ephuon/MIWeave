@@ -1,0 +1,62 @@
+schema_version: mi.core/v1
+experiment: {name: golden-knowledge-neurons}
+environment:
+  model: {backend: transformers, source: builtin://tiny-bert, revision: builtin-v1}
+  tokenizer: {source: inherit}
+  data:
+    prompts:
+      source: ./data/knowledge_neurons.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt, target: target}
+      groups: {fact_id: fact, relation: relation}
+  runtime: {seed: 13, device: cpu, dtype: float32, allow_network: false}
+steps:
+  - id: attribute
+    operator: attribute_units
+    inputs: {data: $env.data.prompts}
+    params:
+      component: mlp.post_activation
+      layers: [0]
+      method: integrated_gradients
+      objective: target_probability
+      baseline: zero
+      steps: 2
+      integration_rule: riemann_right
+  - id: select
+    operator: select_units
+    inputs: {scores: $steps.attribute.scores}
+    params: {threshold_ratio: 0.2}
+  - id: refine
+    operator: knowledge_neurons.refine
+    inputs: {selections: $steps.select.selection}
+    params:
+      fact_group: fact_id
+      relation_group: relation
+      initial_share: 0.5
+      share_step: 0.1
+      target_mean_min: 0
+      target_mean_max: 100
+      max_iterations: 2
+      min_prompt_occurrences: 1
+      relation_share: 0.1
+  - id: baseline
+    operator: score_targets
+    inputs: {data: $env.data.prompts}
+    params: {metrics: [probability, log_probability]}
+  - id: suppress_plan
+    operator: define_intervention
+    inputs: {selection: $steps.refine.selection}
+    params:
+      component: mlp.post_activation
+      action: zero
+      tokens: prediction
+      schedule: forward
+  - id: suppressed
+    operator: score_targets
+    inputs: {data: $env.data.prompts, planlist: $steps.suppress_plan.planlist}
+    params: {metrics: [probability]}
+outputs:
+  - $steps.refine.selection
+  - $steps.refine.report
+  - $steps.baseline.scores
+  - $steps.suppressed.scores

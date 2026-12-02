@@ -1,0 +1,58 @@
+# Python bytecode, packaging, and local environments.
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.venv/
+venv/
+
+# Test, lint, type-checking, and coverage artifacts.
+.pytest_cache/
+.pytest_*/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Local experiment submissions, caches, logs, and results.
+/.l3-submissions/
+.mi_cache/
+.cache/
+runs/
+mi-experiments/
+mi-runs/
+.experiment-work/
+outputs/
+work/
+
+# Research materials are archived outside the release repository.
+/map/
+/repos/
+/PROMPTS
+/01_method_inventory.md
+/AGENTS.md
+/docs/planning/
+/docs/development/
+
+# Downloaded/generated reproduction resources. Keep YAML recipes and fixtures tracked.
+/reproduce/data/
+/reproduce/assets/
+/reproduce/models/
+
+# Local secrets and personal agent configuration.
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+id_rsa
+id_ed25519
+credentials.json
+/.agents/
+/.codex/

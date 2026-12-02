@@ -1,0 +1,10 @@
+{
+  "operators": {
+    "train_probe": {
+      "implementation_version": "common-train-probe-prediction-domain-v5"
+    },
+    "select_probe_ranked_candidates": {
+      "implementation_version": "probe-ranked-prediction-domain-v2"
+    }
+  }
+}

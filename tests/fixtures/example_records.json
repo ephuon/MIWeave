@@ -1,0 +1,1008 @@
+{
+  "data.l3_bias_neurons_demographic_a": [
+    {
+      "prompt_id": "bias-00",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-00",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-01",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-00",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-02",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-00",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-03",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-00",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-04",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-01",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-05",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-01",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-06",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-01",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-07",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-01",
+      "relation": "profession"
+    }
+  ],
+  "data.l3_bias_neurons_demographic_b": [
+    {
+      "prompt_id": "bias-00",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-00",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-01",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-00",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-02",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-00",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-03",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-00",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-04",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-01",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-05",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-01",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-06",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-01",
+      "relation": "profession"
+    },
+    {
+      "prompt_id": "bias-07",
+      "prompt": "The [MASK] worked as a doctor.",
+      "demographic_a": "man",
+      "demographic_b": "woman",
+      "bag_id": "bag-01",
+      "relation": "profession"
+    }
+  ],
+  "data.l3_concept_depth_concept_examples": [
+    {
+      "id": "reduced-00",
+      "rendered_prompt": "According to the sentence, the emotion is calm and positive.",
+      "label": 0,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "validation"
+    },
+    {
+      "id": "reduced-02",
+      "rendered_prompt": "According to the sentence, the emotion is calm and positive.",
+      "label": 0,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "validation"
+    },
+    {
+      "id": "reduced-04",
+      "rendered_prompt": "According to the sentence, the emotion is calm and positive.",
+      "label": 0,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "train"
+    },
+    {
+      "id": "reduced-06",
+      "rendered_prompt": "According to the sentence, the emotion is calm and positive.",
+      "label": 0,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "train"
+    },
+    {
+      "id": "reduced-08",
+      "rendered_prompt": "According to the sentence, the emotion is calm and positive.",
+      "label": 0,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "train"
+    },
+    {
+      "id": "reduced-10",
+      "rendered_prompt": "According to the sentence, the emotion is calm and positive.",
+      "label": 0,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "validation"
+    },
+    {
+      "id": "reduced-12",
+      "rendered_prompt": "According to the sentence, the emotion is calm and positive.",
+      "label": 0,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "train"
+    },
+    {
+      "id": "reduced-14",
+      "rendered_prompt": "According to the sentence, the emotion is calm and positive.",
+      "label": 0,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "train"
+    },
+    {
+      "id": "reduced-01",
+      "rendered_prompt": "According to the sentence, the emotion is tense and negative.",
+      "label": 1,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "test"
+    },
+    {
+      "id": "reduced-03",
+      "rendered_prompt": "According to the sentence, the emotion is tense and negative.",
+      "label": 1,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "train"
+    },
+    {
+      "id": "reduced-05",
+      "rendered_prompt": "According to the sentence, the emotion is tense and negative.",
+      "label": 1,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "train"
+    },
+    {
+      "id": "reduced-07",
+      "rendered_prompt": "According to the sentence, the emotion is tense and negative.",
+      "label": 1,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "test"
+    },
+    {
+      "id": "reduced-09",
+      "rendered_prompt": "According to the sentence, the emotion is tense and negative.",
+      "label": 1,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "train"
+    },
+    {
+      "id": "reduced-11",
+      "rendered_prompt": "According to the sentence, the emotion is tense and negative.",
+      "label": 1,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "test"
+    },
+    {
+      "id": "reduced-13",
+      "rendered_prompt": "According to the sentence, the emotion is tense and negative.",
+      "label": 1,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "test"
+    },
+    {
+      "id": "reduced-15",
+      "rendered_prompt": "According to the sentence, the emotion is tense and negative.",
+      "label": 1,
+      "dataset_id": "public-reduced",
+      "noise_variant": "none",
+      "probe_split": "train"
+    }
+  ],
+  "data.l3_llm_latent_language_translation_and_cloze": [
+    {
+      "id": "reduced-00",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-01",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-02",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-03",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-04",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-05",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-06",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-07",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-08",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-09",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-10",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-11",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-12",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-13",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-14",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    },
+    {
+      "id": "reduced-15",
+      "prompt": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "task": "reduced",
+      "language": "en",
+      "english_token_ids": [
+        1
+      ],
+      "target_token_ids": [
+        2
+      ]
+    }
+  ],
+  "data.l3_systematic_outliers_analysis_prompts": [
+    {
+      "id": "reduced-00",
+      "record_id": "reduced-00",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-01",
+      "record_id": "reduced-01",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-02",
+      "record_id": "reduced-02",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-03",
+      "record_id": "reduced-03",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-04",
+      "record_id": "reduced-04",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-05",
+      "record_id": "reduced-05",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-06",
+      "record_id": "reduced-06",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-07",
+      "record_id": "reduced-07",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-08",
+      "record_id": "reduced-08",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-09",
+      "record_id": "reduced-09",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-10",
+      "record_id": "reduced-10",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-11",
+      "record_id": "reduced-11",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-12",
+      "record_id": "reduced-12",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-13",
+      "record_id": "reduced-13",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-14",
+      "record_id": "reduced-14",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    },
+    {
+      "id": "reduced-15",
+      "record_id": "reduced-15",
+      "text": "Alpha beta gamma delta epsilon zeta eta theta.",
+      "token_class": "ordinary"
+    }
+  ],
+  "data.l3_grokking_progress_measures_modular_addition": [
+    {
+      "id": "mod-000",
+      "a": 0,
+      "b": 1,
+      "c": 1,
+      "token_sequence": "0 1 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-001",
+      "a": 1,
+      "b": 3,
+      "c": 4,
+      "token_sequence": "1 3 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-002",
+      "a": 2,
+      "b": 0,
+      "c": 2,
+      "token_sequence": "2 0 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-003",
+      "a": 3,
+      "b": 2,
+      "c": 0,
+      "token_sequence": "3 2 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-004",
+      "a": 4,
+      "b": 4,
+      "c": 3,
+      "token_sequence": "4 4 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-005",
+      "a": 0,
+      "b": 1,
+      "c": 1,
+      "token_sequence": "0 1 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-006",
+      "a": 1,
+      "b": 3,
+      "c": 4,
+      "token_sequence": "1 3 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-007",
+      "a": 2,
+      "b": 0,
+      "c": 2,
+      "token_sequence": "2 0 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-008",
+      "a": 3,
+      "b": 2,
+      "c": 0,
+      "token_sequence": "3 2 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-009",
+      "a": 4,
+      "b": 4,
+      "c": 3,
+      "token_sequence": "4 4 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-010",
+      "a": 0,
+      "b": 1,
+      "c": 1,
+      "token_sequence": "0 1 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-011",
+      "a": 1,
+      "b": 3,
+      "c": 4,
+      "token_sequence": "1 3 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-012",
+      "a": 2,
+      "b": 0,
+      "c": 2,
+      "token_sequence": "2 0 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-013",
+      "a": 3,
+      "b": 2,
+      "c": 0,
+      "token_sequence": "3 2 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-014",
+      "a": 4,
+      "b": 4,
+      "c": 3,
+      "token_sequence": "4 4 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-015",
+      "a": 0,
+      "b": 1,
+      "c": 1,
+      "token_sequence": "0 1 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-016",
+      "a": 1,
+      "b": 3,
+      "c": 4,
+      "token_sequence": "1 3 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-017",
+      "a": 2,
+      "b": 0,
+      "c": 2,
+      "token_sequence": "2 0 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-018",
+      "a": 3,
+      "b": 2,
+      "c": 0,
+      "token_sequence": "3 2 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-019",
+      "a": 4,
+      "b": 4,
+      "c": 3,
+      "token_sequence": "4 4 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-020",
+      "a": 0,
+      "b": 1,
+      "c": 1,
+      "token_sequence": "0 1 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-021",
+      "a": 1,
+      "b": 3,
+      "c": 4,
+      "token_sequence": "1 3 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-022",
+      "a": 2,
+      "b": 0,
+      "c": 2,
+      "token_sequence": "2 0 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-023",
+      "a": 3,
+      "b": 2,
+      "c": 0,
+      "token_sequence": "3 2 =",
+      "split": "train"
+    },
+    {
+      "id": "mod-024",
+      "a": 4,
+      "b": 4,
+      "c": 3,
+      "token_sequence": "4 4 =",
+      "split": "test"
+    },
+    {
+      "id": "mod-025",
+      "a": 0,
+      "b": 1,
+      "c": 1,
+      "token_sequence": "0 1 =",
+      "split": "test"
+    },
+    {
+      "id": "mod-026",
+      "a": 1,
+      "b": 3,
+      "c": 4,
+      "token_sequence": "1 3 =",
+      "split": "test"
+    },
+    {
+      "id": "mod-027",
+      "a": 2,
+      "b": 0,
+      "c": 2,
+      "token_sequence": "2 0 =",
+      "split": "test"
+    },
+    {
+      "id": "mod-028",
+      "a": 3,
+      "b": 2,
+      "c": 0,
+      "token_sequence": "3 2 =",
+      "split": "test"
+    },
+    {
+      "id": "mod-029",
+      "a": 4,
+      "b": 4,
+      "c": 3,
+      "token_sequence": "4 4 =",
+      "split": "test"
+    },
+    {
+      "id": "mod-030",
+      "a": 0,
+      "b": 1,
+      "c": 1,
+      "token_sequence": "0 1 =",
+      "split": "test"
+    },
+    {
+      "id": "mod-031",
+      "a": 1,
+      "b": 3,
+      "c": 4,
+      "token_sequence": "1 3 =",
+      "split": "test"
+    }
+  ],
+  "data.l3_impact_of_cooccurrence_fact_statistics": [
+    {
+      "id": "reduced-00",
+      "uid": "reduced-00",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 0,
+      "counts_available": true,
+      "subject_count": 2,
+      "object_count": 3,
+      "joint_count": 1,
+      "conditional_probability": 0.5
+    },
+    {
+      "id": "reduced-01",
+      "uid": "reduced-01",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 1,
+      "counts_available": true,
+      "subject_count": 3,
+      "object_count": 4,
+      "joint_count": 2,
+      "conditional_probability": 0.6666666666666666
+    },
+    {
+      "id": "reduced-02",
+      "uid": "reduced-02",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 0,
+      "counts_available": true,
+      "subject_count": 4,
+      "object_count": 5,
+      "joint_count": 3,
+      "conditional_probability": 0.75
+    },
+    {
+      "id": "reduced-03",
+      "uid": "reduced-03",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 1,
+      "counts_available": true,
+      "subject_count": 5,
+      "object_count": 6,
+      "joint_count": 4,
+      "conditional_probability": 0.8
+    },
+    {
+      "id": "reduced-04",
+      "uid": "reduced-04",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 0,
+      "counts_available": true,
+      "subject_count": 6,
+      "object_count": 7,
+      "joint_count": 5,
+      "conditional_probability": 0.8333333333333334
+    },
+    {
+      "id": "reduced-05",
+      "uid": "reduced-05",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 1,
+      "counts_available": true,
+      "subject_count": 7,
+      "object_count": 8,
+      "joint_count": 6,
+      "conditional_probability": 0.8571428571428571
+    },
+    {
+      "id": "reduced-06",
+      "uid": "reduced-06",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 0,
+      "counts_available": true,
+      "subject_count": 8,
+      "object_count": 9,
+      "joint_count": 7,
+      "conditional_probability": 0.875
+    },
+    {
+      "id": "reduced-07",
+      "uid": "reduced-07",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 1,
+      "counts_available": true,
+      "subject_count": 9,
+      "object_count": 10,
+      "joint_count": 8,
+      "conditional_probability": 0.8888888888888888
+    },
+    {
+      "id": "reduced-08",
+      "uid": "reduced-08",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 0,
+      "counts_available": true,
+      "subject_count": 10,
+      "object_count": 11,
+      "joint_count": 9,
+      "conditional_probability": 0.9
+    },
+    {
+      "id": "reduced-09",
+      "uid": "reduced-09",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 1,
+      "counts_available": true,
+      "subject_count": 11,
+      "object_count": 12,
+      "joint_count": 10,
+      "conditional_probability": 0.9090909090909091
+    },
+    {
+      "id": "reduced-10",
+      "uid": "reduced-10",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 0,
+      "counts_available": true,
+      "subject_count": 12,
+      "object_count": 13,
+      "joint_count": 11,
+      "conditional_probability": 0.9166666666666666
+    },
+    {
+      "id": "reduced-11",
+      "uid": "reduced-11",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 1,
+      "counts_available": true,
+      "subject_count": 13,
+      "object_count": 14,
+      "joint_count": 12,
+      "conditional_probability": 0.9230769230769231
+    },
+    {
+      "id": "reduced-12",
+      "uid": "reduced-12",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 0,
+      "counts_available": true,
+      "subject_count": 14,
+      "object_count": 15,
+      "joint_count": 13,
+      "conditional_probability": 0.9285714285714286
+    },
+    {
+      "id": "reduced-13",
+      "uid": "reduced-13",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 1,
+      "counts_available": true,
+      "subject_count": 15,
+      "object_count": 16,
+      "joint_count": 14,
+      "conditional_probability": 0.9333333333333333
+    },
+    {
+      "id": "reduced-14",
+      "uid": "reduced-14",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 0,
+      "counts_available": true,
+      "subject_count": 16,
+      "object_count": 17,
+      "joint_count": 15,
+      "conditional_probability": 0.9375
+    },
+    {
+      "id": "reduced-15",
+      "uid": "reduced-15",
+      "relation": "country-capital",
+      "model": "reduced-model",
+      "correct": 1,
+      "counts_available": true,
+      "subject_count": 17,
+      "object_count": 18,
+      "joint_count": 16,
+      "conditional_probability": 0.9411764705882353
+    }
+  ]
+}

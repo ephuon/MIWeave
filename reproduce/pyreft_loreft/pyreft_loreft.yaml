@@ -1,0 +1,135 @@
+# Formal reproduction configuration for LoReFT intervention training.
+schema_version: mi.core/v1
+
+experiment:
+  name: pyreft-loreft-instruction-tuning
+  description: Reproduce paper LoReFT training and prompt-only inference at fixed repository commit dafd0995a366d7b47160a337dcc388eda7431821.
+  tags: [reft, loreft, representation-finetuning, parameter-efficient]
+
+environment:
+  model:
+    backend: transformers
+    source: "<replace-with-paper-base-model-source>"
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: right
+    truncation_side: right
+  data:
+    instruction_train:
+      source: ../data/pyreft_instruction_train.jsonl
+      checksum: "sha256:<replace-with-training-data-sha256>"
+      loader: jsonl
+      fields: {id: id, input: prompt_and_completion, target: completion, prompt_span: prompt_span, task: task}
+      groups: {task: task}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+    generation_eval:
+      source: ../data/pyreft_generation_eval.jsonl
+      checksum: "sha256:<replace-with-generation-eval-sha256>"
+      loader: jsonl
+      fields: {id: id, input: prompt, reference: reference, task: task}
+      groups: {task: task}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+    scoring_eval:
+      source: ../data/pyreft_scoring_eval.jsonl
+      checksum: "sha256:<replace-with-scoring-eval-sha256>"
+      loader: jsonl
+      fields: {id: id, input: prompt_and_completion, prompt_span: prompt_span, task: task}
+      groups: {task: task}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+  assets: {}
+  runtime:
+    seed: 42
+    device: auto
+    dtype: float16
+    default_batch_size: 10
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/pyreft-loreft-instruction-tuning
+
+steps:
+  - id: train_loreft
+    operator: reft.train_intervention
+    inputs: {data: $env.data.instruction_train}
+    params:
+      method: loreft
+      component: layer.output
+      layers: [15]
+      rank: 4
+      positions:
+        prefix_count: 0
+        suffix_count: 1
+        short_prompt_policy: paper_balanced_truncate
+      share_across_positions: false
+      dropout: 0.0
+      epochs: 100
+      learning_rate: 0.004
+      batch_size: 10
+      gradient_accumulation_steps: 1
+      weight_decay: 0.0
+      adam_beta1: 0.9
+      adam_beta2: 0.999
+      adam_epsilon: 1.0e-8
+      warmup_ratio: 0.0
+      lr_scheduler: linear
+      max_grad_norm: 1.0
+      shuffle: true
+      drop_last: false
+
+  - id: generate_baseline
+    operator: generate_text
+    inputs: {data: $env.data.generation_eval}
+    params: {strategy: greedy, max_new_tokens: 128}
+
+  - id: generate_loreft
+    operator: generate_text
+    inputs:
+      data: $env.data.generation_eval
+      model: $steps.train_loreft.model
+    params: {strategy: greedy, max_new_tokens: 128}
+
+  - id: evaluate_loreft_generations
+    operator: evaluate_generations
+    inputs:
+      generations: $steps.generate_loreft.generations
+      data: $env.data.generation_eval
+    params:
+      match: exact
+      case_sensitive: true
+      strip_whitespace: false
+      group_by: [task]
+
+  - id: score_baseline
+    operator: score_model
+    inputs: {data: $env.data.scoring_eval}
+    params: {group_by: task, metrics: [mean_nll, perplexity]}
+
+  - id: score_loreft
+    operator: score_model
+    inputs:
+      data: $env.data.scoring_eval
+      model: $steps.train_loreft.model
+    params:
+      group_by: task
+      metrics: [mean_nll, perplexity]
+
+outputs:
+  - $steps.train_loreft.intervention
+  - $steps.train_loreft.model
+  - $steps.generate_baseline.generations
+  - $steps.generate_loreft.generations
+  - $steps.evaluate_loreft_generations.metrics
+  - $steps.score_baseline.scores
+  - $steps.score_loreft.scores

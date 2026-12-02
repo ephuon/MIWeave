@@ -1,0 +1,15 @@
+{
+  "repository": "ArthurConmy/Automatic-Circuit-Discovery",
+  "commit": "bc99ace817974b5584b7ee203d596a8e2bbcd399",
+  "source_archive_sha256": "b1ab15be5b80d22f3109d72d000889c3e7a2a4929e5ccd9f074855e581d05eaf",
+  "source": "acdc/TLACDCExperiment.py:receiver_hook",
+  "corrupted_receiver": [10.0, 20.0],
+  "senders": [
+    {"online": [4.0, 7.0], "corrupted": [1.0, 2.0]},
+    {"online": [9.0, 3.0], "corrupted": [5.0, 1.0]}
+  ],
+  "all_present": [17.0, 27.0],
+  "second_removed": [13.0, 25.0],
+  "effect_rule": "candidate_loss - current_loss",
+  "prune_rule": "effect < threshold"
+}

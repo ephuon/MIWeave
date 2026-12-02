@@ -1,0 +1,64 @@
+# Formal reproduction configuration for latent-language vocabulary projection.
+schema_version: mi.core/v1
+
+experiment:
+  name: llm-latent-language-projection
+  description: Reproduce layerwise vocabulary projection at fixed repository commit d0e4f292f204d69bf9bc51cbe35e73e4f66e896f.
+  tags: [latent-language, vocabulary-projection, logit-lens, multilingual]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Llama-2-7b-hf
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: right
+    truncation_side: right
+  data:
+    translation_and_cloze:
+      source: ../data/llm_latent_language_prompts.jsonl
+      checksum: "sha256:<replace-with-prompt-data-sha256>"
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        task: task
+        language: language
+        english_token_ids: english_token_ids
+        target_token_ids: target_token_ids
+      groups: {task: task, language: language}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+  assets: {}
+  runtime:
+    seed: 0
+    device: auto
+    dtype: float16
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/llm-latent-language-projection
+
+steps:
+  - id: project_latent_vocabulary
+    operator: project_vocabulary
+    inputs: {data: $env.data.translation_and_cloze}
+    params:
+      component: layer.output
+      layers: all
+      tokens: {mode: last}
+      normalization: model_final_norm
+      head: model_output
+      top_k: 10
+      candidate_token_fields:
+        english: english_token_ids
+        target_language: target_token_ids
+
+outputs:
+  - $steps.project_latent_vocabulary.projections

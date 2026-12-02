@@ -1,0 +1,68 @@
+# Genuine reduced fixed-source H-Neurons identification protocol; not paper-scale efficacy.
+# Fixed upstream commit: 53aff9e0b4cb6f83d3285cd46006b2e001dae30a.
+schema_version: mi.core/v1
+
+experiment:
+  name: h-neurons-genuine-reduced-identification
+  description: Fixed-source TriviaQA CETT and sparse 3-vs-1 identification on four layers.
+  tags: [h-neurons, genuine-reduced-l3, source-parity]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Meta-Llama-3.1-8B-Instruct
+    revision: 0e9e39f249a16976918f6564b8830bc894c89659
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 256
+    padding_side: left
+    truncation_side: left
+  data:
+    records:
+      source: ../data/h-neurons-records.jsonl
+      checksum: "sha256:<replace-with-h-neurons-records-sha256>"
+      loader: jsonl
+      fields:
+        id: id
+        input: input
+        question_id: question_id
+        input_ids: input_ids
+        answer_span: answer_span
+        response: response
+        source_answer_tokens: source_answer_tokens
+        probe_class: probe_class
+        split: split
+      groups: {probe_class: probe_class, split: split}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  assets:
+    protocol:
+      source: ../assets/h-neurons-protocol.json
+      checksum: "sha256:<replace-with-h-neurons-protocol-sha256>"
+      kind: manifest
+  runtime:
+    seed: 42
+    device: auto
+    dtype: bfloat16
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/h-neurons
+
+steps:
+  - id: identify_h_neurons
+    operator: h_neurons.measure_identification
+    inputs: {data: $env.data.records, protocol: $env.assets.protocol, model: $env.model}
+    params:
+      model_source: meta-llama/Meta-Llama-3.1-8B-Instruct
+      model_revision: 0e9e39f249a16976918f6564b8830bc894c89659
+      expected_record_count: 20
+      layers: [0, 1, 2, 3]
+      epsilon: 1.0e-8
+      regularization_c: 1.0
+      max_iterations: 1000
+      random_state: 42
+
+outputs:
+  - $steps.identify_h_neurons.report

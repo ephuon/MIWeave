@@ -1,0 +1,55 @@
+schema_version: mi.core/v1
+experiment: {name: golden-rome}
+environment:
+  model: {backend: toy, source: toy, revision: builtin-v1}
+  tokenizer: {source: inherit}
+  data:
+    stats:
+      source: ./data/rome_stats.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt}
+    edit:
+      source: ./data/rome_edit.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt, subject: subject, target: target}
+    evaluation:
+      source: ./data/rome_eval.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        candidates: candidates
+        preferred_index: preferred
+      groups: {evaluation_case: case}
+  runtime: {seed: 7, device: cpu, dtype: float32}
+steps:
+  - id: before
+    operator: score_continuations
+    inputs: {data: $env.data.evaluation}
+    params: {group_by: evaluation_case}
+  - id: moment
+    operator: compute_activation_second_moment
+    inputs: {data: $env.data.stats}
+    params: {component: mlp.post_activation, layer: 1, sample_size: 2, sample_mode: first}
+  - id: update
+    operator: rome.compute_update
+    inputs: {data: $env.data.edit, moment: $steps.moment.moment}
+    params:
+      layer: 1
+      learning_rate: 1.0
+  - id: apply
+    operator: apply_weight_updates
+    inputs: {updates: $steps.update.updates}
+  - id: after
+    operator: score_continuations
+    inputs: {data: $env.data.evaluation, model: $steps.apply.model}
+    params: {group_by: evaluation_case}
+  - id: base_after
+    operator: score_continuations
+    inputs: {data: $env.data.evaluation}
+    params: {group_by: evaluation_case}
+outputs:
+  - $steps.before.evaluation
+  - $steps.after.evaluation
+  - $steps.base_after.evaluation
+  - $steps.update.updates

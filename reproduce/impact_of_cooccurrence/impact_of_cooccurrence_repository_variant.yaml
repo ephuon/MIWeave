@@ -1,0 +1,133 @@
+# Genuine reduced source-library correctness protocol; not a Pile reproduction.
+# Fixed primary source: impact_of_cooccurrence@23ddb2cc6e9ec75a9f9e6cd70e37a71452ed7154.
+schema_version: mi.core/v1
+
+experiment:
+  name: impact-of-cooccurrence-genuine-reduced
+  description: Fixed GPT-Neo/LAMA-TREx probing and WikiText-2 co-occurrence correctness variant.
+  tags: [cooccurrence, factual-knowledge, genuine-reduced-l3, source-parity]
+
+environment:
+  model:
+    backend: transformers
+    source: EleutherAI/gpt-neo-125m
+    revision: 21def0189f5705e2521767faed922f1f15e7d7db
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 128
+    padding_side: right
+    truncation_side: right
+  data:
+    facts:
+      source: ../data/lama-trex-selected.jsonl
+      checksum: "sha256:<replace-with-selected-facts-sha256>"
+      loader: jsonl
+      fields:
+        id: uid
+        input: truncated_input
+        label: output
+        uid: uid
+        source_index: source_index
+        subj: subj
+        rel_id: rel_id
+        output: output
+        truncated_input: truncated_input
+      groups: {relation: rel_id}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    all_facts:
+      source: ../data/lama-trex-all.jsonl
+      checksum: "sha256:<replace-with-all-facts-sha256>"
+      loader: jsonl
+      fields:
+        id: uid
+        input: truncated_input
+        label: output
+        uid: uid
+        subj: subj
+        rel_id: rel_id
+        output: output
+        truncated_input: truncated_input
+      groups: {relation: rel_id}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    corpus:
+      source: ../data/wikitext-2-raw-train-10000.jsonl
+      checksum: "sha256:<replace-with-corpus-sha256>"
+      loader: jsonl
+      fields: {id: id, input: text, text: text, source_row: source_row}
+      tokenization:
+        special_tokens: none
+        padding: none
+        overflow: {mode: chunk, overlap_tokens: 0}
+  assets:
+    protocol:
+      source: ../assets/impact-of-cooccurrence-protocol.json
+      checksum: "sha256:<replace-with-protocol-manifest-sha256>"
+      kind: manifest
+    nltk_punkt:
+      source: ../assets/nltk-punkt.zip
+      checksum: "sha256:<replace-with-nltk-punkt-sha256>"
+      kind: opaque_file
+    nltk_punkt_tab:
+      source: ../assets/nltk-punkt-tab.zip
+      checksum: "sha256:<replace-with-nltk-punkt-tab-sha256>"
+      kind: opaque_file
+    nltk_stopwords:
+      source: ../assets/nltk-stopwords.zip
+      checksum: "sha256:<replace-with-nltk-stopwords-sha256>"
+      kind: opaque_file
+    probing_dataset_source:
+      source: ../assets/knowledge-probing-dataset.py
+      checksum: "sha256:<replace-with-probing-dataset-source-sha256>"
+      kind: python_source
+    probing_evaluation_source:
+      source: ../assets/knowledge-probing-evaluation.py
+      checksum: "sha256:<replace-with-probing-evaluation-source-sha256>"
+      kind: python_source
+    lama_test_source:
+      source: ../assets/lama-trex-test.json
+      checksum: "sha256:<replace-with-lama-test-source-sha256>"
+      kind: opaque_file
+    lama_all_source:
+      source: ../assets/lama-trex-all.json
+      checksum: "sha256:<replace-with-lama-all-source-sha256>"
+      kind: opaque_file
+    wikitext_source:
+      source: ../assets/wikitext-train.parquet
+      checksum: "sha256:<replace-with-wikitext-source-sha256>"
+      kind: opaque_file
+  runtime:
+    seed: 0
+    device: auto
+    dtype: float32
+    default_batch_size: 8
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/impact-cooccurrence
+
+steps:
+  - id: measure_cooccurrence
+    operator: cooccurrence.measure_factual_cooccurrence
+    inputs:
+      facts: $env.data.facts
+      all_facts: $env.data.all_facts
+      corpus: $env.data.corpus
+      protocol: $env.assets.protocol
+      nltk_punkt: $env.assets.nltk_punkt
+      nltk_punkt_tab: $env.assets.nltk_punkt_tab
+      nltk_stopwords: $env.assets.nltk_stopwords
+    params:
+      model_source: EleutherAI/gpt-neo-125m
+      model_revision: 21def0189f5705e2521767faed922f1f15e7d7db
+      tokenizer_revision: 21def0189f5705e2521767faed922f1f15e7d7db
+      expected_fact_count: 256
+      expected_document_count: 10000
+      batch_size: 8
+      max_length: 128
+      chunk_tokens: 2048
+      corpus_text_field: text
+      bins: [0, 10, 100, 1000, 10000, 100000]
+
+outputs:
+  - $steps.measure_cooccurrence.report

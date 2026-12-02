@@ -1,0 +1,202 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: activation-addition-minimal
+  description: Build one contrast-prompt direction and use it for sampled generation and masked corpus scoring.
+  tags: [activation-engineering, activation-addition, steering]
+
+environment:
+  model:
+    backend: transformer_lens
+    source: gpt2-xl
+    revision: 15ea56dee5df4983c59b2538573817e1667135e2
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 1024
+    padding_side: right
+    truncation_side: right
+
+  data:
+    love_hate_pair:
+      source: ../data/activation_addition_pair.jsonl
+      loader: jsonl
+      fields:
+        id: pair_id
+        positive: positive_prompt
+        negative: negative_prompt
+      pairing:
+        mode: paired
+        fields: [positive, negative]
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+    generation_prompts:
+      source: ../data/activation_addition_generation_prompts.jsonl
+      loader: jsonl
+      fields:
+        id: prompt_id
+        input: prompt
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+    evaluation_corpus:
+      source: ../data/activation_addition_corpus.jsonl
+      loader: jsonl
+      fields:
+        id: sentence_id
+        input: sentence
+        topic: topic
+      groups:
+        topic: topic
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+  assets: {}
+
+  runtime:
+    seed: 0
+    device: auto
+    dtype: float32
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/activation-addition-minimal
+
+steps:
+  - id: build_love_direction
+    operator: build_direction
+    inputs:
+      data: $env.data.love_hate_pair
+    params:
+      positive_member: positive
+      negative_member: negative
+      component: residual.pre
+      layer: 6
+      alignment: right_pad
+      padding_token: space
+
+  - id: make_generation_plan
+    operator: define_intervention
+    inputs:
+      direction: $steps.build_love_direction.direction
+    params:
+      action: add
+      strength: 4.0
+      alignment: front
+      schedule: prompt_only
+
+  - id: generate_baseline
+    operator: generate_text
+    inputs:
+      data: $env.data.generation_prompts
+    params:
+      strategy: sample
+      max_new_tokens: 40
+      temperature: 1.0
+      top_p: 0.3
+      frequency_penalty: 1.0
+      num_return_sequences: 5
+      stop_on_eos: true
+      emit_trace: true
+
+  - id: generate_steered
+    operator: generate_text
+    inputs:
+      data: $env.data.generation_prompts
+      planlist: $steps.make_generation_plan.planlist
+    params:
+      strategy: sample
+      max_new_tokens: 40
+      temperature: 1.0
+      top_p: 0.3
+      frequency_penalty: 1.0
+      num_return_sequences: 5
+      stop_on_eos: true
+      emit_trace: true
+
+  - id: make_strength_zero_generation_plan
+    operator: define_intervention
+    inputs:
+      direction: $steps.build_love_direction.direction
+    params:
+      action: add
+      strength: 0.0
+      alignment: front
+      schedule: prompt_only
+
+  - id: generate_strength_zero
+    operator: generate_text
+    inputs:
+      data: $env.data.generation_prompts
+      planlist: $steps.make_strength_zero_generation_plan.planlist
+    params:
+      strategy: greedy
+      max_new_tokens: 1
+      stop_on_eos: true
+      emit_trace: true
+
+  - id: make_baseline_scoring_plan
+    operator: define_intervention
+    inputs:
+      direction: $steps.build_love_direction.direction
+    params:
+      action: add
+      strength: 0.0
+      alignment: front
+      schedule: forward
+
+  - id: make_scoring_plan
+    operator: define_intervention
+    inputs:
+      direction: $steps.build_love_direction.direction
+    params:
+      action: add
+      strength: 4.0
+      alignment: front
+      schedule: forward
+
+  - id: score_baseline
+    operator: score_model
+    inputs:
+      data: $env.data.evaluation_corpus
+      planlist: $steps.make_baseline_scoring_plan.planlist
+    params:
+      group_by: topic
+      metrics: [mean_nll, perplexity]
+      exclude_intervention_positions: true
+      return_token_scores: true
+
+  - id: score_steered
+    operator: score_model
+    inputs:
+      data: $env.data.evaluation_corpus
+      planlist: $steps.make_scoring_plan.planlist
+    params:
+      group_by: topic
+      metrics: [mean_nll, perplexity]
+      exclude_intervention_positions: true
+      return_token_scores: true
+
+outputs:
+  - $steps.build_love_direction.direction
+  - $steps.generate_baseline.generations
+  - $steps.generate_steered.generations
+  - $steps.generate_baseline.trace
+  - $steps.generate_steered.trace
+  - $steps.generate_strength_zero.trace
+  - $steps.score_baseline.scores
+  - $steps.score_baseline.token_scores
+  - $steps.score_steered.scores
+  - $steps.score_steered.token_scores

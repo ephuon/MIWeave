@@ -1,0 +1,23 @@
+schema_version: mi.core/v1
+experiment: {name: golden-causal-tracing}
+environment:
+  model: {backend: transformers, source: builtin://tiny-gpt2, revision: builtin-v1}
+  tokenizer: {source: inherit}
+  data:
+    facts:
+      source: ./data/causal_tracing.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt, subject: subject, target: target}
+  runtime: {seed: 23, device: cpu, dtype: float32, allow_network: false}
+steps:
+  - id: trace
+    operator: causal_tracing.run
+    inputs: {data: $env.data.facts}
+    params:
+      replicas: 2
+      noise: {mode: absolute, value: 0.5}
+      components: [state, mlp, attention]
+      layers: [0]
+      tokens: subject_last
+      window_size: 1
+outputs: [$steps.trace.trace]

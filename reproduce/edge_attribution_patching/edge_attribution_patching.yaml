@@ -1,0 +1,65 @@
+# Formal reproduction configuration for edge-attribution patching.
+schema_version: mi.core/v1
+
+experiment:
+  name: edge-attribution-patching-ioi
+  description: Reproduce pure EAP top-k circuit discovery from the explicit minimal_implementation repository variant at commit 0cf6e462f39de232a021d3ee83984fdc1e5627ab.
+  tags: [eap, edge-attribution-patching, circuit-discovery, ioi]
+
+environment:
+  model:
+    backend: transformer_lens
+    source: gpt2-small
+    revision: 607a30d783dfa663caf39e06633721c8d4cfcd7e
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 64
+    padding_side: right
+    truncation_side: right
+  data:
+    ioi_pairs:
+      source: ../data/eap_ioi_pairs.jsonl
+      checksum: "sha256:<replace-with-ioi-pairs-sha256>"
+      loader: jsonl
+      fields: {id: id, clean: clean_prompt, corrupted: corrupted_prompt, io_token: io_token, s_token: s_token}
+      pairing: {mode: paired, fields: [clean, corrupted]}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+  assets:
+    ioi_logit_difference_gradient_scorer:
+      kind: DifferentiableCircuitScorer
+      source: ../assets/eap_ioi_logit_difference_scorer.json
+      checksum: "sha256:<replace-with-eap-scorer-sha256>"
+  runtime:
+    seed: 1234
+    device: auto
+    dtype: float32
+    default_batch_size: 50
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/edge-attribution-patching-ioi
+
+steps:
+  - id: discover_ioi_eap
+    operator: eap.discover_circuit
+    inputs:
+      data: $env.data.ioi_pairs
+      scorer: $env.assets.ioi_logit_difference_gradient_scorer
+    params:
+      clean_member: clean
+      corrupted_member: corrupted
+      score_reduction: mean_absolute
+      selection: {mode: top_k, k: 100}
+      graph:
+        attention_inputs: split_qkv
+        position_embeddings: omit
+        features: component
+        positions: shared
+
+outputs:
+  - $steps.discover_ioi_eap.circuit
+  - $steps.discover_ioi_eap.attributions

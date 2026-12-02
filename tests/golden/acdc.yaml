@@ -1,0 +1,31 @@
+schema_version: mi.core/v1
+experiment: {name: golden-acdc}
+environment:
+  model: {backend: toy, source: toy, revision: builtin-v1}
+  tokenizer: {source: inherit}
+  data:
+    pairs:
+      source: ./data/acdc.jsonl
+      loader: jsonl
+      fields: {id: id, clean: clean, corrupted: corrupted}
+      pairing: {mode: paired, fields: [clean, corrupted]}
+  runtime: {seed: 7, device: cpu, dtype: float32}
+steps:
+  - id: discover
+    operator: acdc.discover_circuit
+    inputs: {data: $env.data.pairs}
+    params:
+      clean_member: clean
+      corrupted_member: corrupted
+      objective: kl_divergence
+      metric_tokens: last
+      patch_source: corrupted
+      threshold: 0.01
+      parent_order: {head_index: descending}
+      postprocess: input_output_paths
+      graph:
+        attention_inputs: split_qkv
+        position_embeddings: omit
+        features: component
+        positions: shared
+outputs: [$steps.discover.circuit, $steps.discover.decisions]

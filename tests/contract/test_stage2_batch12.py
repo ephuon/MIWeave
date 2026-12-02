@@ -1,0 +1,98 @@
+import importlib
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from mi.operators import builtin, params
+from mi.operators.registry import build_default_registry
+
+BATCH = (
+    ("apply_weight_updates", "editing", "common", "EmptyParams"),
+    ("memit.compute_updates", "editing", "paper", "MemitComputeUpdatesParams"),
+    ("rome.compute_update", "editing", "paper", "RomeComputeUpdateParams"),
+)
+
+
+@pytest.mark.parametrize("name,category,legacy,class_name", BATCH)
+def test_batch12_registry_uses_unique_migrated_implementation_and_parameters(
+    name,
+    category,
+    legacy,
+    class_name,
+) -> None:
+    function_name = name.replace(".", "_")
+    package = f"mi.operators.{category}.{name.split('.')[0] if '.' in name else function_name}"
+    spec = importlib.import_module(f"{package}.spec")
+    implementation = getattr(importlib.import_module(f"{package}.operator"), function_name)
+    parameter_module = (
+        "mi.operators.shared.params" if class_name == "EmptyParams" else f"{package}.params"
+    )
+    parameter_class = getattr(importlib.import_module(parameter_module), class_name)
+    registry = build_default_registry()
+    definition = registry.get(name)
+    assert definition is not None
+    assert definition == spec.build_definition()
+    assert definition.implementation is None
+    assert not definition.implementation_available
+    assert definition.implementation_version == "schema-v1"
+    builtin.install_builtin_implementations(registry)
+    assert definition.implementation is implementation
+    assert builtin.IMPLEMENTATIONS[name] is spec.IMPLEMENTATION is implementation
+    assert (
+        getattr(importlib.import_module(f"mi.operators.{legacy}"), function_name) is implementation
+    )
+    assert implementation.__module__ == f"{package}.operator"
+    assert definition.params_model is params.PARAM_MODELS[name] is parameter_class
+    assert getattr(params, class_name) is parameter_class
+    assert parameter_class.__module__ == parameter_module
+    assert definition.implementation_version == spec.IMPLEMENTATION_VERSION
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        "mi.operators.editing.apply_weight_updates.spec",
+        "mi.operators.editing.memit.spec",
+        "mi.operators.editing.rome.spec",
+    ],
+)
+def test_batch12_fresh_import_orders(first: str) -> None:
+    root = Path(__file__).resolve().parents[2]
+    code = (
+        f"import sys; sys.path.insert(0, {str(root / 'src')!r}); import importlib; "
+        f"importlib.import_module({first!r}); "
+        "from mi.operators.registry import build_default_registry; "
+        "from mi.operators.builtin import install_builtin_implementations; "
+        "registry = build_default_registry(); install_builtin_implementations(registry); "
+        "assert len(registry.names()) == 64; "
+        "assert all(registry.get(name).implementation_available for name in registry.names())"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=60
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_batch12_shared_parameters_and_helpers_have_one_definition():
+    from mi.operators import paper
+    from mi.operators.editing import _params, _shared
+    from mi.operators.editing.memit import operator as memit
+    from mi.operators.editing.memit import params as mp
+    from mi.operators.editing.rome import operator as rome
+    from mi.operators.editing.rome import params as rp
+
+    assert (
+        rp.OptimizationCompatParams
+        is mp.OptimizationCompatParams
+        is params.OptimizationCompatParams
+    )
+    assert (
+        rp._merge_optimization_compat
+        is mp._merge_optimization_compat
+        is _params._merge_optimization_compat
+    )
+    for name in ["_templates", "_moment_payload", "_validate_moment"]:
+        assert getattr(rome, name) is getattr(memit, name) is getattr(_shared, name)
+        assert not hasattr(paper, name)

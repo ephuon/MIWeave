@@ -1,0 +1,90 @@
+schema_version: mi.core/v1
+experiment: {name: golden-actadd-transformers}
+environment:
+  model:
+    backend: transformers
+    source: builtin://tiny-gpt2
+    revision: builtin-v1
+  tokenizer: {source: inherit}
+  data:
+    pair:
+      source: ./data/actadd_pair.jsonl
+      loader: jsonl
+      fields: {id: id, positive: positive, negative: negative}
+      pairing: {mode: paired, fields: [positive, negative]}
+    prompts:
+      source: ./data/prompts.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt}
+  runtime:
+    seed: 7
+    device: cpu
+    dtype: float32
+    allow_network: false
+steps:
+  - id: direction
+    operator: build_direction
+    inputs: {data: $env.data.pair}
+    params:
+      positive_member: positive
+      negative_member: negative
+      component: layer.input
+      layer: 1
+      alignment: right_pad
+  - id: zero
+    operator: define_intervention
+    inputs: {direction: $steps.direction.direction}
+    params:
+      mode: add
+      strength: 0.0
+      scope: prompt_only
+      position: front
+  - id: steered
+    operator: define_intervention
+    inputs: {direction: $steps.direction.direction}
+    params:
+      mode: add
+      strength: 100.0
+      scope: prompt_only
+      position: front
+  - id: steered_forward
+    operator: define_intervention
+    inputs: {direction: $steps.direction.direction}
+    params:
+      mode: add
+      strength: 100.0
+      scope: forward
+      position: front
+  - id: baseline
+    operator: generate_text
+    inputs:
+      data: $env.data.prompts
+      planlist: $steps.zero.planlist
+    params: {max_new_tokens: 2, decoding: greedy}
+  - id: no_plan
+    operator: generate_text
+    inputs: {data: $env.data.prompts}
+    params: {max_new_tokens: 2, decoding: greedy}
+  - id: changed
+    operator: generate_text
+    inputs:
+      data: $env.data.prompts
+      planlist: $steps.steered.planlist
+    params: {max_new_tokens: 2, decoding: greedy}
+  - id: baseline_score
+    operator: score_model
+    inputs: {data: $env.data.prompts}
+    params: {metrics: [mean_nll]}
+  - id: changed_score
+    operator: score_model
+    inputs:
+      data: $env.data.prompts
+      planlist: $steps.steered_forward.planlist
+    params: {metrics: [mean_nll]}
+outputs:
+  - $steps.direction.direction
+  - $steps.baseline.generations
+  - $steps.no_plan.generations
+  - $steps.changed.generations
+  - $steps.baseline_score.scores
+  - $steps.changed_score.scores

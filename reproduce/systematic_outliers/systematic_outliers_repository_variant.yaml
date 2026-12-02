@@ -1,0 +1,40 @@
+# Formal repository-variant configuration; this preserves fixed-source rules that differ
+# materially from the paper-canonical definitions in systematic_outliers.yaml.
+schema_version: mi.core/v1
+
+experiment:
+  name: systematic-outlier-localization-repository-variant
+  description: Repository column-ratio and sequence-fraction rules at fixed commit 5559abed0cce13875659a8be29dff0f5088cc376.
+  tags: [systematic-outliers, weight, attention, repository-variant]
+
+environment:
+  model: {backend: transformers, source: meta-llama/Llama-2-7b-hf, revision: "<replace-with-fixed-model-revision>"}
+  tokenizer: {source: inherit, revision: inherit, max_length: 2048, padding_side: right, truncation_side: right}
+  data:
+    analysis_prompts:
+      source: ../data/systematic_outlier_prompts.jsonl
+      checksum: "sha256:<replace-with-prompt-data-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: text, token_class: token_class}
+      groups: {token_class: token_class}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  runtime: {seed: 1, device: auto, dtype: float16, default_batch_size: 1, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/systematic-outliers-repository-variant}
+
+steps:
+  - id: rank_down_projection_weight_columns
+    operator: score_weight_outliers
+    params: {parameter: mlp.output_projection, layers: all, statistic: column_max_absolute, axis: input, denominator_epsilon: 1.0e-8, top_k_per_layer: 3}
+
+  - id: capture_attention_probabilities
+    operator: capture_attention_maps
+    inputs: {data: $env.data.analysis_prompts}
+    params: {layers: [0, 1, 2, 27, 30, 31], quantity: probabilities, head_reduction: none}
+
+  - id: score_attention_keys_repository
+    operator: score_attention_outliers
+    inputs: {maps: $steps.capture_attention_probabilities.maps}
+    params: {query_reduction: sum, head_aggregation: mean_before_scoring, threshold_rule: sequence_fraction, key_baseline: mean, sequence_fraction: 0.1, comparison: ge, top_k_keys: 2}
+
+outputs:
+  - $steps.rank_down_projection_weight_columns.outliers
+  - $steps.score_attention_keys_repository.outliers

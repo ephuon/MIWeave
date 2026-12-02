@@ -1,0 +1,57 @@
+# Formal reproduction configuration for binned co-occurrence outcomes.
+schema_version: mi.core/v1
+
+experiment:
+  name: impact-of-cooccurrence-fact-accuracy
+  description: Explicit co-occurrence/fact correctness analysis at commit 23ddb2cc6e9ec75a9f9e6cd70e37a71452ed7154.
+  tags: [cooccurrence, factual-knowledge, corpus-statistics, binned-analysis]
+
+environment:
+  model:
+    backend: transformers
+    source: EleutherAI/gpt-neo-125m
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer: {source: inherit, revision: inherit, max_length: 128, padding_side: right, truncation_side: right}
+  data:
+    fact_statistics:
+      source: ../data/lama_trex_fact_statistics.jsonl
+      checksum: "sha256:<replace-with-fact-statistics-sha256>"
+      loader: jsonl
+      fields:
+        id: uid
+        relation: relation
+        model: model
+        correct: correct
+        subject_count: subject_count
+        object_count: object_count
+        joint_count: joint_count
+        conditional_probability: conditional_probability
+        counts_available: counts_available
+      groups: {relation: relation, model: model}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  assets:
+    cooccurrence_provenance:
+      source: ../assets/cooccurrence_manifest.json
+      checksum: "sha256:<replace-with-corpus-entity-matrix-manifest-sha256>"
+      kind: manifest
+  runtime: {seed: 0, device: auto, dtype: float32, default_batch_size: 256, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/impact-cooccurrence}
+
+steps:
+  - id: bin_cooccurrence_accuracy
+    operator: analyze_binned_outcomes
+    inputs: {data: $env.data.fact_statistics}
+    params:
+      outcome_field: correct
+      x_field: joint_count
+      x_edges: [0, 10, 100, 1000, 10000, 100000]
+      y_field: subject_count
+      y_edges: [0, 10, 100, 1000, 10000, 100000]
+      interval: left_closed_right_open
+      underflow: error
+      overflow: separate_bin
+      eligibility_field: counts_available
+      group_by: [relation, model]
+      metrics: [count, mean, standard_error]
+
+outputs:
+  - $steps.bin_cooccurrence_accuracy.bins

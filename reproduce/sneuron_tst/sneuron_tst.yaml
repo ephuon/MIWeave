@@ -1,0 +1,108 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: sneuron-tst-source-to-target
+  description: Paper-faithful source-only style-neuron selection and contrastive steering.
+  tags: [style-neurons, text-style-transfer, activation-frequency]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Meta-Llama-3-8B
+    revision: 8cde5ca8380496c9a6cc7ef3a8b46a0372a1d920
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: left
+    truncation_side: left
+
+  data:
+    style_corpus:
+      source: ../data/sneuron_style_corpus.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: text
+        style: style
+      groups:
+        style: style
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+
+    source_prompts:
+      source: ../data/sneuron_source_prompts.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        style: style
+        reference: reference
+      groups:
+        style: style
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+
+  assets: {}
+
+  runtime:
+    seed: 42
+    device: auto
+    dtype: float16
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: false
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/sneuron-tst-source-to-target
+
+steps:
+  - id: activation_frequency
+    operator: compute_activation_frequency
+    inputs:
+      data: $env.data.style_corpus
+    params:
+      component: mlp.nonlinearity_output
+      layers: all
+      token_selector: {scope: input, position: all}
+      group_by: style
+      condition: {op: gt, value: 0.0}
+
+  - id: source_only
+    operator: style_neurons.select_source_only
+    inputs:
+      frequency: $steps.activation_frequency.frequency
+    params:
+      source_group: "<replace-with-source-style>"
+      target_group: "<replace-with-target-style>"
+      k: 500
+      ranking: style_activation
+
+  - id: steer
+    operator: style_neurons.steer_decode
+    inputs:
+      data: $env.data.source_prompts
+      selection: $steps.source_only.selection
+    params:
+      contrast:
+        mode: style_layers
+        candidate_layers: last_four_before_final
+        relative_top: 0.1
+      max_new_tokens: 256
+      decoding: greedy
+      temperature: 1.0
+      top_k: 0
+      top_p: 1.0
+      repetition_penalty: 1.0
+      stop_on_eos: true
+      emit_diagnostics: true
+
+outputs:
+  - $steps.activation_frequency.frequency
+  - $steps.source_only.selection
+  - $steps.steer.generations
+  - $steps.steer.diagnostics

@@ -1,0 +1,74 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: acdc-ioi-circuit
+  description: Discover an IOI circuit with corrupted-activation ACDC.
+  tags: [acdc, circuit-discovery, ioi, gpt2-small]
+
+environment:
+  model:
+    backend: transformer_lens
+    source: gpt2-small
+    revision: 607a30d783dfa663caf39e06633721c8d4cfcd7e
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 64
+    padding_side: right
+    truncation_side: right
+
+  data:
+    ioi_pairs:
+      source: ../data/ioi_pairs.jsonl
+      checksum: "sha256:<replace-with-ioi-pairs-sha256>"
+      loader: jsonl
+      fields:
+        id: id
+        clean: clean_prompt
+        corrupted: corrupted_prompt
+      pairing:
+        mode: paired
+        fields: [clean, corrupted]
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+  assets: {}
+
+  runtime:
+    seed: 1234
+    device: auto
+    dtype: float32
+    default_batch_size: 50
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/acdc-ioi-circuit
+
+steps:
+  - id: discover_ioi
+    operator: acdc.discover_circuit
+    inputs:
+      data: $env.data.ioi_pairs
+    params:
+      clean_member: clean
+      corrupted_member: corrupted
+      objective: kl_divergence
+      metric_tokens: last
+      patch_source: corrupted
+      threshold: 0.0575
+      parent_order:
+        head_index: descending
+      postprocess: input_output_paths
+      graph:
+        attention_inputs: split_qkv
+        position_embeddings: omit
+        features: component
+        positions: shared
+
+outputs:
+  - $steps.discover_ioi.circuit
+  - $steps.discover_ioi.decisions

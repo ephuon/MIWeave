@@ -1,0 +1,194 @@
+# Formal reproduction configuration for CETT sparse probes and intervention.
+schema_version: mi.core/v1
+
+experiment:
+  name: h-neurons-triviaqa-detection-intervention
+  description: CETT H-Neuron identification and scale intervention at commit 53aff9e0b4cb6f83d3285cd46006b2e001dae30a.
+  tags: [h-neurons, hallucination, cett, sparse-probe, intervention]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Llama-3.3-70B-Instruct
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer: {source: inherit, revision: inherit, max_length: 2048, padding_side: left, truncation_side: left}
+  data:
+    probe_records:
+      source: ../data/h_neurons_probe_records.jsonl
+      checksum: "sha256:<replace-with-probe-records-sha256>"
+      loader: jsonl
+      fields:
+        id: feature_record_id
+        input: rendered_question_response
+        answer_span: answer_span
+        output_span: output_span
+        probe_class: probe_class
+        split: split
+        question_id: question_id
+      groups: {probe_class: probe_class, split: split, question_id: question_id}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    generation_prompts:
+      source: ../data/h_neurons_generation_prompts.jsonl
+      checksum: "sha256:<replace-with-generation-prompts-sha256>"
+      loader: jsonl
+      fields: {id: question_id, input: rendered_prompt, reference: reference, behavior_group: behavior_group}
+      groups: {behavior_group: behavior_group}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  assets: {}
+  runtime: {seed: 42, device: auto, dtype: bfloat16, default_batch_size: 1, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/h-neurons}
+
+steps:
+  - id: compute_cett
+    operator: compute_cett_contributions
+    inputs: {data: $env.data.probe_records}
+    params:
+      component: mlp.post_activation
+      # Llama-3.3-70B-Instruct has 80 transformer blocks. The fixed source
+      # hooks every down_proj; enumerate the complete 0-based set rather than
+      # letting the model name or a four-layer example imply the campaign.
+      layers:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
+        - 6
+        - 7
+        - 8
+        - 9
+        - 10
+        - 11
+        - 12
+        - 13
+        - 14
+        - 15
+        - 16
+        - 17
+        - 18
+        - 19
+        - 20
+        - 21
+        - 22
+        - 23
+        - 24
+        - 25
+        - 26
+        - 27
+        - 28
+        - 29
+        - 30
+        - 31
+        - 32
+        - 33
+        - 34
+        - 35
+        - 36
+        - 37
+        - 38
+        - 39
+        - 40
+        - 41
+        - 42
+        - 43
+        - 44
+        - 45
+        - 46
+        - 47
+        - 48
+        - 49
+        - 50
+        - 51
+        - 52
+        - 53
+        - 54
+        - 55
+        - 56
+        - 57
+        - 58
+        - 59
+        - 60
+        - 61
+        - 62
+        - 63
+        - 64
+        - 65
+        - 66
+        - 67
+        - 68
+        - 69
+        - 70
+        - 71
+        - 72
+        - 73
+        - 74
+        - 75
+        - 76
+        - 77
+        - 78
+        - 79
+      regions:
+        - {name: answer, span_field: answer_span}
+        - {name: other, exclude_span_field: answer_span, complement_scope: all_valid}
+      aggregation: mean
+      use_absolute_activation: true
+      weight_magnitude: column_l2
+      normalizer: down_projection_output_l2
+      epsilon: 1.0e-8
+
+  - id: identify_h_neurons
+    operator: select_sparse_probe_units
+    inputs:
+      features: $steps.compute_cett.features
+      data: $env.data.probe_records
+    params:
+      class_field: probe_class
+      positive_values: [hallucinated_answer]
+      negative_values: [faithful_answer, faithful_other, hallucinated_other]
+      split_field: split
+      train_values: [train]
+      validation_values: [validation]
+      test_values: [test]
+      penalty: l1
+      regularization_c: 1.0
+      solver: liblinear
+      max_iterations: 1000
+      coefficient_rule: positive
+
+  - id: suppress_h_neurons
+    operator: define_intervention
+    inputs: {selection: $steps.identify_h_neurons.selection}
+    params:
+      action: scale
+      factor: 0.5
+      tokens: all_valid
+      schedule: all_generation_steps
+
+  - id: generate_suppressed
+    operator: generate_with_unit_intervention
+    inputs:
+      data: $env.data.generation_prompts
+      planlist: $steps.suppress_h_neurons.planlist
+    params:
+      strategy: greedy
+      max_new_tokens: 50
+      temperature: 1.0
+      top_p: 1.0
+      top_k: 0
+      repetition_penalty: 1.0
+      num_return_sequences: 1
+
+  - id: evaluate_suppressed
+    operator: evaluate_generations
+    inputs:
+      generations: $steps.generate_suppressed.generations
+      data: $env.data.generation_prompts
+    params: {match: exact, case_sensitive: false, strip_whitespace: true, group_by: [behavior_group]}
+
+outputs:
+  - $steps.compute_cett.features
+  - $steps.identify_h_neurons.probe
+  - $steps.identify_h_neurons.predictions
+  - $steps.identify_h_neurons.selection
+  - $steps.generate_suppressed.generations
+  - $steps.evaluate_suppressed.metrics

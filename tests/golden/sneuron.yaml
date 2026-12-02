@@ -1,0 +1,50 @@
+schema_version: mi.core/v1
+experiment: {name: golden-sneuron}
+environment:
+  model: {backend: transformers, source: builtin://tiny-llama, revision: builtin-v1}
+  tokenizer: {source: inherit}
+  data:
+    frequency:
+      source: ./data/sneuron_frequency.jsonl
+      loader: jsonl
+      fields: {id: id, input: text}
+      groups: {style: style}
+    transfer:
+      source: ./data/sneuron_transfer.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt}
+      groups: {style: style}
+  runtime: {seed: 19, device: cpu, dtype: float32, allow_network: false}
+steps:
+  - id: frequency
+    operator: compute_activation_frequency
+    inputs: {data: $env.data.frequency}
+    params:
+      component: mlp.nonlinearity_output
+      group_by: style
+      layers: all
+      condition: {op: gt, value: 0}
+  - id: selection
+    operator: style_neurons.select_source_only
+    inputs: {frequency: $steps.frequency.frequency}
+    params:
+      source_group: positive
+      target_group: negative
+      k: 3
+      ranking: pairwise_difference
+  - id: steer
+    operator: style_neurons.steer_decode
+    inputs: {data: $env.data.transfer, selection: $steps.selection.selection}
+    params:
+      contrast:
+        mode: style_layers
+        candidate_layers: [0, 1]
+        relative_top: 0.1
+      generation:
+        max_new_tokens: 2
+        decoding: greedy
+        stop_on_eos: false
+outputs:
+  - $steps.frequency.frequency
+  - $steps.selection.selection
+  - $steps.steer.generations

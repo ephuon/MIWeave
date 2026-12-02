@@ -1,0 +1,68 @@
+# Formal reproduction configuration for MLP-input concept-depth probing.
+schema_version: mi.core/v1
+
+experiment:
+  name: concept-depth-layerwise-probes
+  description: Reproduce the paper 80/20 layerwise linear-probe method at fixed repository commit 4902d58365f7cdc603cfe71c0b627dfbcd1a1125.
+  tags: [concept-depth, probing, mlp-input, layerwise]
+
+environment:
+  model:
+    backend: transformers
+    source: google/gemma-2b
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: right
+    truncation_side: right
+  data:
+    concept_examples:
+      source: ../data/concept_depth_examples.jsonl
+      checksum: "sha256:<replace-with-concept-data-sha256>"
+      loader: jsonl
+      fields: {id: id, input: rendered_prompt, label: label, dataset_id: dataset_id, noise_variant: noise_variant}
+      groups: {dataset_id: dataset_id, noise_variant: noise_variant}
+      tokenization:
+        special_tokens: none
+        padding: none
+        overflow: {mode: error}
+  assets: {}
+  runtime:
+    seed: 42
+    device: auto
+    dtype: float16
+    default_batch_size: 4
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/concept-depth-layerwise-probes
+
+steps:
+  - id: capture_concept_states
+    operator: capture_activations
+    inputs: {data: $env.data.concept_examples}
+    params:
+      components: [mlp.input]
+      layers: all
+      tokens: {mode: last}
+
+  - id: train_layer_probes
+    operator: train_probe
+    inputs:
+      activations: $steps.capture_concept_states.activations
+      data: $env.data.concept_examples
+    params:
+      probe: linear
+      label_field: label
+      optimizer: adam
+      learning_rate: 0.0001
+      weight_decay: 1.0
+      epochs: 15
+      train_fraction: 0.8
+      controls: []
+
+outputs:
+  - $steps.train_layer_probes.probes
+  - $steps.train_layer_probes.predictions

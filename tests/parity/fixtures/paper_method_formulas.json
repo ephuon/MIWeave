@@ -1,0 +1,58 @@
+{
+  "fixture_kind": "formula_semantics_regression",
+  "official_runtime_generated": false,
+  "provenance": {
+    "rome": {
+      "repository": "kmeng01/rome",
+      "commit": "0874014"
+    },
+    "memit": {
+      "repository": "kmeng01/memit",
+      "commit": "80426f"
+    },
+    "dola": {
+      "repository": "voidism/DoLa",
+      "commit": "805230"
+    },
+    "knowledge_neurons": {
+      "repository": "EleutherAI/knowledge-neurons",
+      "commit": "922dfd"
+    },
+    "sneuron": {
+      "repository": "dingwxie/Neuron",
+      "commit": "91982e"
+    }
+  },
+  "rome_rank_one": {
+    "moment": [[2.0, 0.0], [0.0, 1.0]],
+    "key": [2.0, 1.0],
+    "residual": [3.0, -1.0],
+    "preconditioned_key": [1.0, 1.0],
+    "update": [[1.0, 1.0], [-0.3333333333333333, -0.3333333333333333]]
+  },
+  "memit_linear_solve": {
+    "moment_weight": 2.0,
+    "moment": [[1.0, 0.0], [0.0, 1.0]],
+    "keys": [[1.0, 0.0], [0.0, 1.0]],
+    "residuals": [[3.0, 6.0], [-3.0, 0.0]],
+    "update": [[1.0, 2.0], [-1.0, 0.0]]
+  },
+  "knowledge_neurons_ig": {
+    "activation": [2.0, -1.0],
+    "steps": 4,
+    "riemann_right": [5.0, 1.25],
+    "riemann_left": [3.0, 0.75],
+    "analytic": [4.0, 1.0]
+  },
+  "dola": {
+    "mature_logits": [2.0, 1.0, -2.0],
+    "premature_logits": [1.0, 2.0, -2.0],
+    "relative_top": 0.2,
+    "implausible_index": 2
+  },
+  "sneuron_source_only": {
+    "source": [5, 2, 1],
+    "target": [3, 2, 0],
+    "expected": [5, 1]
+  }
+}

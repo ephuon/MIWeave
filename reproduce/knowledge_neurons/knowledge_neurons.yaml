@@ -1,0 +1,166 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: knowledge-neurons-bert-pararel
+  description: Identify, refine, suppress, and amplify knowledge neurons for masked factual prompts.
+  tags: [knowledge-neurons, integrated-gradients, bert, pararel]
+
+environment:
+  model:
+    backend: transformers
+    source: bert-base-cased
+    revision: cd5ef92a9fb2f889e972770a36d4ed042daf221e
+    attention_implementation: eager
+    layer_norm_implementation: legacy_tf
+    config_overrides:
+      layer_norm_eps: 1.0e-5
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 128
+    padding_side: right
+    truncation_side: right
+
+  data:
+    pararel_prompts:
+      source: ../data/pararel_prompts.jsonl
+      loader: jsonl
+      fields:
+        id: prompt_id
+        input: prompt
+        target: object
+        fact_id: fact_id
+        relation: relation
+      groups:
+        fact_id: fact_id
+        relation: relation
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: truncate
+
+  assets: {}
+
+  runtime:
+    seed: 42
+    device: auto
+    dtype: float32
+    default_batch_size: 20
+    num_workers: 0
+    deterministic: false
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/knowledge-neurons-bert-pararel
+
+steps:
+  - id: attribute
+    operator: attribute_select_units
+    inputs:
+      data: $env.data.pararel_prompts
+    params:
+      component: mlp.post_activation
+      layers: all
+      method: integrated_gradients
+      objective: target_probability
+      baseline: zero
+      steps: 20
+      integration_rule: riemann_right
+      threshold_ratio: 0.2
+      emit_diagnostics: true
+
+  - id: attribute_activation_baseline
+    operator: attribute_select_units
+    inputs:
+      data: $env.data.pararel_prompts
+    params:
+      component: mlp.post_activation
+      layers: all
+      method: activation
+      objective: target_probability
+      threshold_ratio: 0.5
+
+  - id: refine
+    operator: knowledge_neurons.refine
+    inputs:
+      selections: $steps.attribute.selection
+    params:
+      fact_group: fact_id
+      relation_group: relation
+      initial_share: 0.7
+      share_step: 0.05
+      target_mean_min: 2
+      target_mean_max: 5
+      max_iterations: 6
+      min_prompt_occurrences: 3
+      relation_share: 0.1
+
+  - id: activation_refine
+    operator: knowledge_neurons.refine
+    inputs:
+      selections: $steps.attribute_activation_baseline.selection
+    params:
+      fact_group: fact_id
+      relation_group: relation
+      initial_share: 0.7
+      share_step: 0.05
+      target_mean_min: 2
+      target_mean_max: 5
+      max_iterations: 6
+      min_prompt_occurrences: 3
+      relation_share: 0.1
+
+  - id: baseline_score
+    operator: score_targets
+    inputs:
+      data: $env.data.pararel_prompts
+    params:
+      metrics: [probability]
+
+  - id: suppress_plan
+    operator: define_intervention
+    inputs:
+      selection: $steps.refine.selection
+    params:
+      component: mlp.post_activation
+      action: zero
+      tokens: prediction
+      schedule: forward
+
+  - id: suppress_score
+    operator: score_targets
+    inputs:
+      data: $env.data.pararel_prompts
+      planlist: $steps.suppress_plan.planlist
+    params:
+      metrics: [probability]
+
+  - id: enhance_plan
+    operator: define_intervention
+    inputs:
+      selection: $steps.refine.selection
+    params:
+      component: mlp.post_activation
+      action: scale
+      factor: 2.0
+      tokens: prediction
+      schedule: forward
+
+  - id: enhance_score
+    operator: score_targets
+    inputs:
+      data: $env.data.pararel_prompts
+      planlist: $steps.enhance_plan.planlist
+    params:
+      metrics: [probability]
+
+outputs:
+  - $steps.attribute.diagnostics
+  - $steps.refine.selection
+  - $steps.refine.relation_selection
+  - $steps.refine.report
+  - $steps.baseline_score.scores
+  - $steps.suppress_score.scores
+  - $steps.enhance_score.scores
+  - $steps.activation_refine.selection
+  - $steps.activation_refine.report

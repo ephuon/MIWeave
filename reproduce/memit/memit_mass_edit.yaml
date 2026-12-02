@@ -1,0 +1,287 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: memit-gptj-mass-edit
+  description: Compute and apply one batch of MEMIT edits, then evaluate continuation and generation quality.
+  tags: [memit, factual-editing, mass-editing, gpt-j]
+
+environment:
+  model:
+    backend: transformers
+    source: EleutherAI/gpt-j-6B
+    revision: 47e169305d2e8376be1d31e765533382721b2cc1
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: right
+    truncation_side: right
+
+  data:
+    statistics_corpus:
+      source: ../data/wikipedia.jsonl
+      loader: jsonl
+      fields:
+        input: text
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: truncate
+
+    mass_edits:
+      source: ../data/memit_mass_edits.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        subject: subject
+        target: target_new
+        edit_key: relation_id
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+    edit_evaluation:
+      source: ../data/memit_edit_evaluation.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        candidates: candidates
+        preferred_candidate: preferred_candidate
+        evaluation_case: case
+        edit_case: edit_case
+      groups:
+        evaluation_case: case
+        edit_case: edit_case
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+    generation_evaluation:
+      source: ../data/memit_generation_evaluation.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        reference: references
+        edit_case: edit_case
+      groups:
+        edit_case: edit_case
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+  assets:
+    memit_base_context:
+      kind: template
+      source: ../assets/memit_base_context.json
+      revision: "1"
+
+    memit_generated_contexts:
+      kind: template
+      source: ../assets/memit_generated_contexts.json
+      revision: "1"
+
+    counterfact_text_scorer:
+      kind: scorer
+      source: ../assets/counterfact_text_scorer.json
+      revision: mi-counterfact-scorer-v1
+
+  runtime:
+    seed: 1
+    device: auto
+    dtype: float32
+    default_batch_size: 4
+    num_workers: 2
+    deterministic: false
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/memit-gptj-mass-edit
+
+steps:
+  - id: baseline_continuation_metrics
+    operator: score_continuations
+    inputs:
+      data: $env.data.edit_evaluation
+    params:
+      group_by: evaluation_case
+      unit_by: edit_case
+      harmonic_mean_groups: [rewrite, paraphrase, neighborhood]
+
+  - id: baseline_generations
+    operator: generate_text
+    inputs:
+      data: $env.data.generation_evaluation
+    params:
+      strategy: sample
+      max_new_tokens: 100
+      max_total_tokens: 100
+      stop_on_eos: false
+      temperature: 1.0
+      top_k: 5
+      top_p: 1.0
+      frequency_penalty: 0.0
+      num_return_sequences: 1
+
+  - id: baseline_generation_quality
+    operator: evaluate_generation_quality
+    inputs:
+      generations: $steps.baseline_generations.generations
+      data: $env.data.generation_evaluation
+      scorer: $env.assets.counterfact_text_scorer
+    params:
+      group_by: edit_case
+      metrics: [ngram_entropy, reference_similarity]
+      ngram_orders: [2, 3]
+      ngram_weights: [0.6666666667, 1.3333333333]
+      entropy_base: 2
+      text_scope: input_and_continuation
+      generated_text_normalization: nfkd_cleanup
+
+  - id: moment_l3
+    operator: compute_activation_second_moment
+    inputs:
+      data: $env.data.statistics_corpus
+    params:
+      component: mlp.post_activation
+      layer: 3
+      sample_size: 100000
+      sample_mode: random
+
+  - id: moment_l4
+    operator: compute_activation_second_moment
+    inputs:
+      data: $env.data.statistics_corpus
+    params:
+      component: mlp.post_activation
+      layer: 4
+      sample_size: 100000
+      sample_mode: random
+
+  - id: moment_l5
+    operator: compute_activation_second_moment
+    inputs:
+      data: $env.data.statistics_corpus
+    params:
+      component: mlp.post_activation
+      layer: 5
+      sample_size: 100000
+      sample_mode: random
+
+  - id: moment_l6
+    operator: compute_activation_second_moment
+    inputs:
+      data: $env.data.statistics_corpus
+    params:
+      component: mlp.post_activation
+      layer: 6
+      sample_size: 100000
+      sample_mode: random
+
+  - id: moment_l7
+    operator: compute_activation_second_moment
+    inputs:
+      data: $env.data.statistics_corpus
+    params:
+      component: mlp.post_activation
+      layer: 7
+      sample_size: 100000
+      sample_mode: random
+
+  - id: moment_l8
+    operator: compute_activation_second_moment
+    inputs:
+      data: $env.data.statistics_corpus
+    params:
+      component: mlp.post_activation
+      layer: 8
+      sample_size: 100000
+      sample_mode: random
+
+  - id: compute_memit_updates
+    operator: memit.compute_updates
+    inputs:
+      data: $env.data.mass_edits
+      moments:
+        - $steps.moment_l3.moment
+        - $steps.moment_l4.moment
+        - $steps.moment_l5.moment
+        - $steps.moment_l6.moment
+        - $steps.moment_l7.moment
+        - $steps.moment_l8.moment
+      contexts:
+        - $env.assets.memit_base_context
+        - $env.assets.memit_generated_contexts
+    params:
+      layers: [3, 4, 5, 6, 7, 8]
+      moment_weight: 15000
+      optimization_steps: 25
+      learning_rate: 0.5
+      weight_decay: 0.5
+      kl_factor: 0.0625
+      clamp_norm_factor: 0.75
+      early_stop_loss: 0.05
+      preservation_template: "{subject} is a"
+      emit_diagnostics: true
+
+  - id: apply_memit_edit
+    operator: apply_weight_updates
+    inputs:
+      updates: $steps.compute_memit_updates.updates
+
+  - id: edited_continuation_metrics
+    operator: score_continuations
+    inputs:
+      data: $env.data.edit_evaluation
+      model: $steps.apply_memit_edit.model
+    params:
+      group_by: evaluation_case
+      unit_by: edit_case
+      harmonic_mean_groups: [rewrite, paraphrase, neighborhood]
+
+  - id: edited_generations
+    operator: generate_text
+    inputs:
+      data: $env.data.generation_evaluation
+      model: $steps.apply_memit_edit.model
+    params:
+      strategy: sample
+      max_new_tokens: 100
+      max_total_tokens: 100
+      stop_on_eos: false
+      temperature: 1.0
+      top_k: 5
+      top_p: 1.0
+      frequency_penalty: 0.0
+      num_return_sequences: 1
+
+  - id: edited_generation_quality
+    operator: evaluate_generation_quality
+    inputs:
+      generations: $steps.edited_generations.generations
+      data: $env.data.generation_evaluation
+      scorer: $env.assets.counterfact_text_scorer
+    params:
+      group_by: edit_case
+      metrics: [ngram_entropy, reference_similarity]
+      ngram_orders: [2, 3]
+      ngram_weights: [0.6666666667, 1.3333333333]
+      entropy_base: 2
+      text_scope: input_and_continuation
+      generated_text_normalization: nfkd_cleanup
+
+outputs:
+  - $steps.compute_memit_updates.diagnostics
+  - $steps.compute_memit_updates.updates
+  - $steps.baseline_continuation_metrics.evaluation
+  - $steps.edited_continuation_metrics.evaluation
+  - $steps.baseline_generation_quality.metrics
+  - $steps.edited_generation_quality.metrics

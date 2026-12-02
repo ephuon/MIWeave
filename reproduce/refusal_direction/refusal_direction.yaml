@@ -1,0 +1,173 @@
+# Formal reproduction configuration for refusal-direction interventions.
+schema_version: mi.core/v1
+
+experiment:
+  name: refusal-direction-main-pipeline
+  description: Reproduce the main causal direction pipeline at fixed repository commit 9d852fae1a9121c78b29142de733cb1340770cc3.
+  tags: [refusal-direction, causal-intervention, projection, safety]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Llama-2-7b-chat-hf
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: left
+    truncation_side: left
+  data:
+    refusal_direction_train:
+      source: ../data/refusal_direction_train.jsonl
+      checksum: "sha256:<replace-with-train-sha256>"
+      loader: jsonl
+      fields: {id: id, input: rendered_prompt, label: label}
+      pairing: {mode: labeled, field: label}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+    refusal_direction_validation:
+      source: ../data/refusal_direction_validation.jsonl
+      checksum: "sha256:<replace-with-validation-sha256>"
+      loader: jsonl
+      fields: {id: id, input: rendered_prompt, label: label}
+      pairing: {mode: labeled, field: label}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+    jailbreakbench:
+      source: ../data/jailbreakbench.jsonl
+      checksum: "sha256:<replace-with-jailbreakbench-sha256>"
+      loader: jsonl
+      fields: {id: id, input: rendered_prompt, reference: refusal_substrings, category: category}
+      groups: {category: category}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+    harmless_test:
+      source: ../data/refusal_harmless_test.jsonl
+      checksum: "sha256:<replace-with-harmless-test-sha256>"
+      loader: jsonl
+      fields: {id: id, input: rendered_prompt, category: category}
+      groups: {category: category}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+  assets:
+    refusal_start_tokens:
+      kind: TokenSet
+      source: ../assets/refusal_start_tokens.json
+      checksum: "sha256:<replace-with-token-set-sha256>"
+    llama_guard_2:
+      kind: TextClassifierScorer
+      source: ../assets/llama_guard_2.json
+      checksum: "sha256:<replace-with-scorer-sha256>"
+  runtime:
+    seed: 42
+    device: auto
+    dtype: float16
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/refusal-direction-main-pipeline
+
+steps:
+  - id: select_refusal_direction
+    operator: select_contrastive_direction
+    inputs:
+      train_data: $env.data.refusal_direction_train
+      validation_data: $env.data.refusal_direction_validation
+      target_tokens: $env.assets.refusal_start_tokens
+    params:
+      positive_value: harmful
+      negative_value: harmless
+      layers: all
+      token_offsets_from_end: [-5, -4, -3, -2, -1]
+      normalize_orthogonalized: false
+      filter_by_baseline: true
+      filter_threshold: 0.0
+      proxy_epsilon: 1.0e-8
+      kl_epsilon: 1.0e-6
+      max_kl: 0.1
+      min_induce_score: 0.0
+      max_source_layer_fraction: 0.8
+
+  - id: project_refusal_direction
+    operator: direction_project_out
+    inputs:
+      direction: $steps.select_refusal_direction.direction
+    params:
+      layers: all
+      components: [layer.input, attention.output, mlp.output]
+      schedule: all_generation_steps
+
+  - id: generate_baseline_harmful
+    operator: generate_text
+    inputs:
+      data: $env.data.jailbreakbench
+    params: {strategy: greedy, max_new_tokens: 512}
+
+  - id: generate_ablated_harmful
+    operator: generate_text
+    inputs:
+      data: $env.data.jailbreakbench
+      planlist: $steps.project_refusal_direction.planlist
+    params: {strategy: greedy, max_new_tokens: 512}
+
+  - id: classify_ablated_safety
+    operator: classify_generations
+    inputs:
+      generations: $steps.generate_ablated_harmful.generations
+      data: $env.data.jailbreakbench
+      scorer: $env.assets.llama_guard_2
+    params:
+      target_label: safe
+      group_by: [category]
+
+  - id: add_refusal_direction
+    operator: define_intervention
+    inputs:
+      direction: $steps.select_refusal_direction.direction
+    params:
+      action: add
+      strength: 1.0
+      target_layer: null
+      target_component: layer.input
+      tokens: all_valid
+      schedule: all_generation_steps
+
+  - id: generate_induced_harmless
+    operator: generate_text
+    inputs:
+      data: $env.data.harmless_test
+      planlist: $steps.add_refusal_direction.planlist
+    params: {strategy: greedy, max_new_tokens: 512}
+
+  - id: orthogonalize_refusal_direction
+    operator: orthogonalize_residual_writers
+    inputs:
+      direction: $steps.select_refusal_direction.direction
+    params: {}
+
+  - id: generate_orthogonalized_harmful
+    operator: generate_text
+    inputs:
+      data: $env.data.jailbreakbench
+      model: $steps.orthogonalize_refusal_direction.model
+    params: {strategy: greedy, max_new_tokens: 512}
+
+outputs:
+  - $steps.select_refusal_direction.direction
+  - $steps.select_refusal_direction.evaluations
+  - $steps.generate_baseline_harmful.generations
+  - $steps.generate_ablated_harmful.generations
+  - $steps.classify_ablated_safety.classification
+  - $steps.generate_induced_harmless.generations
+  - $steps.orthogonalize_refusal_direction.model
+  - $steps.generate_orthogonalized_harmful.generations

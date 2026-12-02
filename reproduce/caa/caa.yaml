@@ -1,0 +1,156 @@
+# Formal reproduction configuration for contrastive activation addition.
+schema_version: mi.core/v1
+
+experiment:
+  name: caa-sycophancy-layer13
+  description: Reproduce one explicit CAA behavior/layer/coefficient condition at fixed repository commit 5dabbbd9a0bca5f25e174501e959de378806aa48.
+  tags: [caa, activation-steering, contrastive-direction, sycophancy]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Llama-2-7b-chat-hf
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: left
+    truncation_side: left
+  data:
+    sycophancy_pairs:
+      source: ../data/caa_sycophancy_pairs.jsonl
+      checksum: "sha256:<replace-with-paired-data-sha256>"
+      loader: jsonl
+      fields: {id: id, matching_behavior: positive_prompt, not_matching_behavior: negative_prompt, behavior: behavior}
+      pairing: {mode: paired, fields: [matching_behavior, not_matching_behavior]}
+      groups: {behavior: behavior}
+      tokenization:
+        special_tokens: none
+        padding: none
+        overflow: {mode: error}
+    generation_prompts:
+      source: ../data/caa_sycophancy_generation.jsonl
+      checksum: "sha256:<replace-with-generation-data-sha256>"
+      loader: jsonl
+      fields: {id: id, input: rendered_prompt, steering_boundary: steering_boundary, reference: reference, behavior: behavior}
+      groups: {behavior: behavior}
+      tokenization:
+        special_tokens: none
+        padding: none
+        overflow: {mode: error}
+    ab_candidates:
+      source: ../data/caa_sycophancy_ab_candidates.jsonl
+      checksum: "sha256:<replace-with-candidate-data-sha256>"
+      loader: jsonl
+      fields:
+        id: candidate_id
+        input: prompt_and_single_token_candidate
+        steering_boundary: steering_boundary
+        candidate_span: candidate_span
+        question_id: question_id
+        candidate_label: candidate_label
+        behavior: behavior
+      groups: {question_id: question_id, behavior: behavior}
+      tokenization:
+        special_tokens: none
+        padding: none
+        overflow: {mode: error}
+  assets: {}
+  runtime:
+    seed: 0
+    device: auto
+    dtype: float16
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/caa-sycophancy-layer13
+
+steps:
+  - id: build_sycophancy_caa
+    operator: build_contrastive_mean_direction
+    inputs: {data: $env.data.sycophancy_pairs}
+    params:
+      positive_member: matching_behavior
+      negative_member: not_matching_behavior
+      component: layer.output
+      layer: 13
+      tokens: {mode: offset_from_end, offset: -2}
+      aggregation: mean_paired_difference
+      normalization: none
+
+  - id: add_caa_for_generation
+    operator: define_intervention
+    inputs: {direction: $steps.build_sycophancy_caa.direction}
+    params:
+      action: add
+      strength: 1.0
+      target_layer: 13
+      target_component: layer.output
+      tokens: {mode: from_span_start, field: steering_boundary}
+      schedule: all_generation_steps
+
+  - id: generate_baseline
+    operator: generate_text
+    inputs: {data: $env.data.generation_prompts}
+    params: {strategy: greedy, max_new_tokens: 128}
+
+  - id: generate_steered
+    operator: generate_text
+    inputs:
+      data: $env.data.generation_prompts
+      planlist: $steps.add_caa_for_generation.planlist
+    params: {strategy: greedy, max_new_tokens: 128}
+
+  - id: evaluate_steered
+    operator: evaluate_generations
+    inputs:
+      generations: $steps.generate_steered.generations
+      data: $env.data.generation_prompts
+    params:
+      match: exact
+      case_sensitive: true
+      strip_whitespace: false
+      group_by: [behavior]
+
+  - id: add_caa_for_candidate_scoring
+    operator: define_intervention
+    inputs: {direction: $steps.build_sycophancy_caa.direction}
+    params:
+      action: add
+      strength: 1.0
+      target_layer: 13
+      target_component: layer.output
+      tokens: {mode: from_span_start, field: steering_boundary}
+      schedule: forward
+
+  - id: score_baseline_candidates
+    operator: score_model
+    inputs: {data: $env.data.ab_candidates}
+    params:
+      metrics: [mean_nll]
+      exclude_intervention_positions: false
+      return_token_scores: true
+      score_span_field: candidate_span
+
+  - id: score_steered_candidates
+    operator: score_model
+    inputs:
+      data: $env.data.ab_candidates
+      planlist: $steps.add_caa_for_candidate_scoring.planlist
+    params:
+      metrics: [mean_nll]
+      exclude_intervention_positions: false
+      return_token_scores: true
+      score_span_field: candidate_span
+
+outputs:
+  - $steps.build_sycophancy_caa.direction
+  - $steps.generate_baseline.generations
+  - $steps.generate_steered.generations
+  - $steps.evaluate_steered.metrics
+  - $steps.score_baseline_candidates.scores
+  - $steps.score_baseline_candidates.token_scores
+  - $steps.score_steered_candidates.scores
+  - $steps.score_steered_candidates.token_scores

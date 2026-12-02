@@ -1,0 +1,55 @@
+schema_version: mi.core/v1
+experiment: {name: golden-memit}
+environment:
+  model: {backend: transformers, source: builtin://tiny-gptj, revision: builtin-v1}
+  tokenizer: {source: inherit}
+  data:
+    stats:
+      source: ./data/editing_stats.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt}
+    edits:
+      source: ./data/memit_edits.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt, subject: subject, target: target, edit_key: slot}
+    evaluation:
+      source: ./data/memit_eval.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt, candidates: candidates, preferred_index: preferred}
+      groups: {evaluation_case: case}
+  runtime: {seed: 31, device: cpu, dtype: float32, allow_network: false}
+steps:
+  - id: before
+    operator: score_continuations
+    inputs: {data: $env.data.evaluation}
+    params: {group_by: evaluation_case}
+  - id: moment0
+    operator: compute_activation_second_moment
+    inputs: {data: $env.data.stats}
+    params: {component: mlp.post_activation, layer: 0, sample_mode: first}
+  - id: moment1
+    operator: compute_activation_second_moment
+    inputs: {data: $env.data.stats}
+    params: {component: mlp.post_activation, layer: 1, sample_mode: first}
+  - id: updates
+    operator: memit.compute_updates
+    inputs:
+      data: $env.data.edits
+      moments: [$steps.moment0.moment, $steps.moment1.moment]
+    params:
+      layers: [0, 1]
+      moment_weight: 10.0
+      optimization_steps: 3
+      learning_rate: 1.0
+      weight_decay: 0.0
+      kl_factor: 0.0
+      clamp_norm_factor: 2.0
+      early_stop_loss: null
+  - id: apply
+    operator: apply_weight_updates
+    inputs: {updates: $steps.updates.updates}
+  - id: after
+    operator: score_continuations
+    inputs: {data: $env.data.evaluation, model: $steps.apply.model}
+    params: {group_by: evaluation_case}
+outputs: [$steps.before.evaluation, $steps.after.evaluation, $steps.updates.updates]

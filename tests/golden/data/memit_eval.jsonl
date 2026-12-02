@@ -1,0 +1,2 @@
+{"id":"eval-1","prompt":"Alice lives in","candidates":["<5>","<18>"],"preferred":0,"case":"rewrite"}
+{"id":"eval-2","prompt":"Bob works at","candidates":["<6>","<43>"],"preferred":0,"case":"rewrite"}

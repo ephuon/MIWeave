@@ -1,0 +1,250 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: language-specific-neurons-lape
+  description: Identify LLaMA-2 language-specific neurons with LAPE and measure the multilingual perplexity impact of deactivating each language's neurons.
+  tags: [language-specific-neurons, multilinguality, lape, activation-frequency]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Llama-2-7b-hf
+    revision: 01c7f73d771dfac7d292323805ebc428287df4f9
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: left
+    truncation_side: left
+
+  data:
+    identification_corpus:
+      source: ../data/language_specific_neurons_identification.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: text
+        language: language
+      groups:
+        language: language
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+
+    perplexity_corpus:
+      source: ../data/language_specific_neurons_perplexity.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: text
+        language: language
+      groups:
+        language: language
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+
+  assets: {}
+
+  runtime:
+    seed: 42
+    device: auto
+    dtype: float16
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: false
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/language-specific-neurons-lape
+
+steps:
+  - id: activation_frequency
+    operator: compute_activation_frequency
+    inputs:
+      data: $env.data.identification_corpus
+    params:
+      component: mlp.nonlinearity_output
+      layers: all
+      token_selector: {scope: input, position: all}
+      group_by: language
+      condition: {op: gt, value: 0.0}
+      max_tokens_per_group: 99999744
+
+  - id: language_specific_neurons
+    operator: select_lape
+    inputs:
+      frequency: $steps.activation_frequency.frequency
+    params:
+      filter_rate: 0.95
+      top_rate: 0.01
+      activation_bar_ratio: 0.95
+
+  - id: baseline_perplexity
+    operator: score_model
+    inputs:
+      data: $env.data.perplexity_corpus
+    params:
+      metrics: [mean_nll, perplexity]
+      group_by: language
+      max_input_tokens_per_group: 1000000
+
+  - id: deactivate_en
+    operator: define_intervention
+    inputs:
+      selection: $steps.language_specific_neurons.selection
+    params:
+      action: zero
+      component: mlp.nonlinearity_output
+      group_values: [en]
+      tokens: all_valid
+      schedule: forward
+
+  - id: perplexity_without_en_neurons
+    operator: score_model
+    inputs:
+      data: $env.data.perplexity_corpus
+      planlist: $steps.deactivate_en.planlist
+    params:
+      metrics: [mean_nll, perplexity]
+      group_by: language
+      max_input_tokens_per_group: 1000000
+
+  - id: deactivate_zh
+    operator: define_intervention
+    inputs:
+      selection: $steps.language_specific_neurons.selection
+    params:
+      action: zero
+      component: mlp.nonlinearity_output
+      group_values: [zh]
+      tokens: all_valid
+      schedule: forward
+
+  - id: perplexity_without_zh_neurons
+    operator: score_model
+    inputs:
+      data: $env.data.perplexity_corpus
+      planlist: $steps.deactivate_zh.planlist
+    params:
+      metrics: [mean_nll, perplexity]
+      group_by: language
+      max_input_tokens_per_group: 1000000
+
+  - id: deactivate_fr
+    operator: define_intervention
+    inputs:
+      selection: $steps.language_specific_neurons.selection
+    params:
+      action: zero
+      component: mlp.nonlinearity_output
+      group_values: [fr]
+      tokens: all_valid
+      schedule: forward
+
+  - id: perplexity_without_fr_neurons
+    operator: score_model
+    inputs:
+      data: $env.data.perplexity_corpus
+      planlist: $steps.deactivate_fr.planlist
+    params:
+      metrics: [mean_nll, perplexity]
+      group_by: language
+      max_input_tokens_per_group: 1000000
+
+  - id: deactivate_es
+    operator: define_intervention
+    inputs:
+      selection: $steps.language_specific_neurons.selection
+    params:
+      action: zero
+      component: mlp.nonlinearity_output
+      group_values: [es]
+      tokens: all_valid
+      schedule: forward
+
+  - id: perplexity_without_es_neurons
+    operator: score_model
+    inputs:
+      data: $env.data.perplexity_corpus
+      planlist: $steps.deactivate_es.planlist
+    params:
+      metrics: [mean_nll, perplexity]
+      group_by: language
+      max_input_tokens_per_group: 1000000
+
+  - id: deactivate_vi
+    operator: define_intervention
+    inputs:
+      selection: $steps.language_specific_neurons.selection
+    params:
+      action: zero
+      component: mlp.nonlinearity_output
+      group_values: [vi]
+      tokens: all_valid
+      schedule: forward
+
+  - id: perplexity_without_vi_neurons
+    operator: score_model
+    inputs:
+      data: $env.data.perplexity_corpus
+      planlist: $steps.deactivate_vi.planlist
+    params:
+      metrics: [mean_nll, perplexity]
+      group_by: language
+      max_input_tokens_per_group: 1000000
+
+  - id: deactivate_id
+    operator: define_intervention
+    inputs:
+      selection: $steps.language_specific_neurons.selection
+    params:
+      action: zero
+      component: mlp.nonlinearity_output
+      group_values: [id]
+      tokens: all_valid
+      schedule: forward
+
+  - id: perplexity_without_id_neurons
+    operator: score_model
+    inputs:
+      data: $env.data.perplexity_corpus
+      planlist: $steps.deactivate_id.planlist
+    params:
+      metrics: [mean_nll, perplexity]
+      group_by: language
+      max_input_tokens_per_group: 1000000
+
+  - id: deactivate_ja
+    operator: define_intervention
+    inputs:
+      selection: $steps.language_specific_neurons.selection
+    params:
+      action: zero
+      component: mlp.nonlinearity_output
+      group_values: [ja]
+      tokens: all_valid
+      schedule: forward
+
+  - id: perplexity_without_ja_neurons
+    operator: score_model
+    inputs:
+      data: $env.data.perplexity_corpus
+      planlist: $steps.deactivate_ja.planlist
+    params:
+      metrics: [mean_nll, perplexity]
+      group_by: language
+      max_input_tokens_per_group: 1000000
+
+outputs:
+  - $steps.activation_frequency.frequency
+  - $steps.language_specific_neurons.selection
+  - $steps.baseline_perplexity.scores
+  - $steps.perplexity_without_en_neurons.scores
+  - $steps.perplexity_without_zh_neurons.scores
+  - $steps.perplexity_without_fr_neurons.scores
+  - $steps.perplexity_without_es_neurons.scores
+  - $steps.perplexity_without_vi_neurons.scores
+  - $steps.perplexity_without_id_neurons.scores
+  - $steps.perplexity_without_ja_neurons.scores

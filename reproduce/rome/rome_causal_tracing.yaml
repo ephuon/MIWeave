@@ -1,0 +1,64 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: rome-gpt2xl-causal-tracing
+  description: Locate factual recall with subject corruption and clean-state restoration.
+  tags: [rome, causal-tracing, factual-recall, gpt2-xl]
+
+environment:
+  model:
+    backend: transformers
+    source: gpt2-xl
+    revision: 15ea56dee5df4983c59b2538573817e1667135e2
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 128
+    padding_side: right
+    truncation_side: right
+
+  data:
+    known_facts:
+      source: ../data/known_facts.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        subject: subject
+        target: target
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+  assets: {}
+
+  runtime:
+    seed: 1
+    device: auto
+    dtype: float32
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: false
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/rome-gpt2xl-causal-tracing
+
+steps:
+  - id: locate_factual_recall
+    operator: causal_tracing.run
+    inputs:
+      data: $env.data.known_facts
+    params:
+      replicas: 10
+      noise:
+        mode: relative_embedding_std
+        value: 3.0
+      components: [state, mlp, attention]
+      layers: all
+      tokens: all_valid
+      window_size: 10
+
+outputs:
+  - $steps.locate_factual_recall.trace

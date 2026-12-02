@@ -1,0 +1,54 @@
+# Formal reproduction campaign using ACDC and paper-specific typed assets.
+schema_version: mi.core/v1
+
+experiment:
+  name: knowledge-circuits-country-capital
+  description: Component-level ACDC knowledge circuit at commit 7bfad6a9f10ef13e26f28f7f2ea7873e08015abd.
+  tags: [knowledge-circuits, acdc, factual-knowledge, component-graph]
+
+environment:
+  model:
+    backend: transformer_lens
+    source: gpt2-medium
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer: {source: inherit, revision: inherit, max_length: 256, padding_side: left, truncation_side: left}
+  data:
+    validation_pairs:
+      source: ../data/knowledge_circuits_country_capital_validation.jsonl
+      checksum: "sha256:<replace-with-validation-pairs-sha256>"
+      loader: jsonl
+      fields: {id: record_id, clean: clean_sequence, corrupted: shuffled_sequence, target_span: answer_span, target_token: target_token, relation: relation, template_id: template_id}
+      groups: {relation: relation, template_id: template_id}
+      pairing: {mode: paired, fields: [clean, corrupted]}
+      tokenization: {special_tokens: tokenizer_default, padding: none, overflow: {mode: error}}
+  assets:
+    match_nll_scorer:
+      kind: CircuitScorer
+      source: ../assets/knowledge_match_nll_scorer.json
+      checksum: "sha256:<replace-with-scorer-sha256>"
+  runtime: {seed: 1234, device: auto, dtype: float32, default_batch_size: 1, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/knowledge-circuits}
+
+steps:
+  - id: discover_country_capital_circuit
+    operator: acdc.discover_circuit
+    inputs:
+      data: $env.data.validation_pairs
+      scorer: $env.assets.match_nll_scorer
+    params:
+      clean_member: clean
+      corrupted_member: null
+      objective: scorer
+      metric_tokens: null
+      patch_source: zero
+      threshold: 0.01
+      parent_order: {head_index: descending}
+      postprocess: none
+      graph:
+        attention_inputs: split_qkv
+        position_embeddings: omit
+        features: component
+        positions: shared
+
+outputs:
+  - $steps.discover_country_capital_circuit.circuit
+  - $steps.discover_country_capital_circuit.decisions

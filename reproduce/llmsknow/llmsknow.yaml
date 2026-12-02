@@ -1,0 +1,89 @@
+# Formal reproduction configuration for explicit probe splits and candidate selection.
+schema_version: mi.core/v1
+
+experiment:
+  name: llmsknow-correctness-probe-selection
+  description: Fixed-split correctness probing and sampled-answer selection at commit bee3ec5787e72f09ec1603e50e9b64c41fbc6f23.
+  tags: [llmsknow, hallucination, probing, answer-selection]
+
+environment:
+  model:
+    backend: transformers
+    source: mistralai/Mistral-7B-Instruct-v0.2
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer: {source: inherit, revision: inherit, max_length: 2048, padding_side: left, truncation_side: left}
+  data:
+    probe_records:
+      source: ../data/llmsknow_probe_records.jsonl
+      checksum: "sha256:<replace-with-probe-records-sha256>"
+      loader: jsonl
+      fields:
+        id: candidate_id
+        input: prompt_and_answer
+        correctness: correctness
+        answer_span: answer_span
+        split: split
+        question_id: question_id
+        sample_id: sample_id
+        valid_exact_answer: valid_exact_answer
+      groups: {split: split, question_id: question_id}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    probe_candidates:
+      source: ../data/llmsknow_probe_candidates.jsonl
+      checksum: "sha256:<replace-with-probe-candidates-sha256>"
+      loader: jsonl
+      fields:
+        id: candidate_id
+        input: prompt_and_answer
+        correctness: correctness
+        answer_span: answer_span
+        split: split
+        question_id: question_id
+        sample_id: sample_id
+        valid_exact_answer: valid_exact_answer
+      groups: {split: split, question_id: question_id}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  assets: {}
+  runtime: {seed: 0, device: auto, dtype: float16, default_batch_size: 8, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/llmsknow}
+
+steps:
+  - id: capture_probe_states
+    operator: capture_activations
+    inputs: {data: $env.data.probe_records}
+    params:
+      components: [mlp.input]
+      layers: [13]
+      tokens: {mode: span, field: answer_span, position: last}
+
+  - id: train_correctness_probe
+    operator: train_probe
+    inputs:
+      activations: $steps.capture_probe_states.activations
+      data: $env.data.probe_records
+    params:
+      split_field: split
+      train_values: [train]
+      validation_values: [validation]
+      test_values: [test]
+      solver: lbfgs
+      label_field: correctness
+      max_iterations: 100
+      regularization_c: 1.0
+      controls: []
+
+  - id: choose_probe_answer
+    operator: select_probe_ranked_candidates
+    inputs:
+      predictions: $steps.train_correctness_probe.predictions
+      candidates: $env.data.probe_candidates
+    params:
+      group_by: question_id
+      positive_label: 1
+      candidate_id_field: sample_id
+      eligibility_field: valid_exact_answer
+      tie_break: candidate_order
+
+outputs:
+  - $steps.train_correctness_probe.probes
+  - $steps.train_correctness_probe.predictions
+  - $steps.choose_probe_answer.selections

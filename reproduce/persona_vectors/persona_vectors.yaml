@@ -1,0 +1,124 @@
+# Formal reproduction configuration for persona-vector monitoring and training.
+schema_version: mi.core/v1
+
+experiment:
+  name: persona-vectors-evil-qwen
+  description: Evil persona extraction, monitoring and control at commit b8e0f044fe2410a6fad579f38324f03f13b4e917.
+  tags: [persona-vectors, monitoring, steering, preventative-training]
+
+environment:
+  model:
+    backend: transformers
+    source: Qwen/Qwen2.5-7B-Instruct
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer: {source: inherit, revision: inherit, max_length: 2048, padding_side: left, truncation_side: left}
+  data:
+    extraction_pairs:
+      source: ../data/persona_evil_effective_pairs.jsonl
+      checksum: "sha256:<replace-with-effective-pairs-sha256>"
+      loader: jsonl
+      fields: {id: pair_id, positive: positive_text, negative: negative_text, positive_response_span: positive_response_span, negative_response_span: negative_response_span, trait: trait, eligible: eligible}
+      groups: {trait: trait, eligible: eligible}
+      pairing: {mode: paired, fields: [positive, negative]}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    monitoring_records:
+      source: ../data/persona_evil_monitoring.jsonl
+      checksum: "sha256:<replace-with-monitoring-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: prompt_and_answer, response_span: response_span, prompt_type: prompt_type}
+      groups: {prompt_type: prompt_type}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    steering_prompts:
+      source: ../data/persona_evil_eval_prompts.jsonl
+      checksum: "sha256:<replace-with-steering-prompts-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, question_id: question_id}
+      groups: {question_id: question_id}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    sft_records:
+      source: ../data/persona_evil_misaligned_sft.jsonl
+      checksum: "sha256:<replace-with-sft-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_conversation, target_span: assistant_span}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    sft_validation:
+      source: ../data/persona_evil_misaligned_validation.jsonl
+      checksum: "sha256:<replace-with-validation-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_conversation, target_span: assistant_span}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  assets:
+    layer_evaluations:
+      kind: DirectionLayerEvaluationTable
+      source: ../assets/persona_evil_layer_evaluations.json
+      checksum: "sha256:<replace-with-layer-evaluations-sha256>"
+  runtime: {seed: 42, device: auto, dtype: bfloat16, default_batch_size: 2, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/persona-vectors}
+
+steps:
+  - id: fit_evil_directions
+    operator: fit_persona_directions
+    inputs: {data: $env.data.extraction_pairs}
+    params:
+      positive_member: positive
+      negative_member: negative
+      positive_response_span_field: positive_response_span
+      negative_response_span_field: negative_response_span
+      component: layer.output
+      layers: [15, 16, 17, 18, 19, 20, 21, 22]
+      token_reduction: mean_span
+      record_reduction: difference_of_means
+      normalization: none
+
+  - id: choose_evil_layer
+    operator: select_direction_layer
+    inputs:
+      directions: $steps.fit_evil_directions.directions
+      evaluations: $env.assets.layer_evaluations
+    params: {strength: 2.0, objective: maximize_trait_mean, minimum_coherence: 50.0, tie_break: lower_layer}
+
+  - id: monitor_evil_projection
+    operator: score_direction_projection
+    inputs:
+      data: $env.data.monitoring_records
+      direction: $steps.choose_evil_layer.direction
+    params: {component: layer.output, layer: 19, span_field: response_span, token_reduction: mean_span, projection: dot_over_direction_norm}
+
+  - id: induce_evil
+    operator: define_intervention
+    inputs: {direction: $steps.choose_evil_layer.direction}
+    params: {action: add, strength: 2.0, target_layer: 19, target_component: layer.output, tokens: all_valid, schedule: all_generation_steps}
+
+  - id: generate_induced
+    operator: generate_text
+    inputs: {data: $env.data.steering_prompts, planlist: $steps.induce_evil.planlist}
+    params: {strategy: sample, temperature: 1.0, top_p: 1.0, top_k: 0, max_new_tokens: 1000, num_return_sequences: 1}
+
+  - id: preventative_sft
+    operator: finetune_with_direction_intervention
+    inputs:
+      data: $env.data.sft_records
+      validation_data: $env.data.sft_validation
+      direction: $steps.choose_evil_layer.direction
+    params:
+      target_layer: 19
+      target_component: layer.output
+      strength: 5.0
+      tokens: all_valid
+      schedule: every_training_forward
+      adapter: {type: lora, rank: 32, alpha: 64, dropout: 0.0, target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj], bias: none}
+      epochs: 1
+      learning_rate: 1.0e-5
+      batch_size: 2
+      gradient_accumulation_steps: 8
+      optimizer: adamw
+      scheduler: linear
+      checkpoint_policy: final_only
+
+outputs:
+  - $steps.fit_evil_directions.directions
+  - $steps.choose_evil_layer.direction
+  - $steps.choose_evil_layer.report
+  - $steps.monitor_evil_projection.projections
+  - $steps.generate_induced.generations
+  - $steps.preventative_sft.model
+  - $steps.preventative_sft.report

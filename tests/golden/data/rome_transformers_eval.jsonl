@@ -1,0 +1,3 @@
+{"id":"eval-1","prompt":"Alice lives in","candidates":["<5>","<28>"],"preferred":0,"case":"rewrite"}
+{"id":"eval-2","prompt":"Alice is based in","candidates":["<5>","<28>"],"preferred":0,"case":"paraphrase"}
+{"id":"eval-3","prompt":"Bob lives in","candidates":["<12>","<5>"],"preferred":0,"case":"neighborhood"}

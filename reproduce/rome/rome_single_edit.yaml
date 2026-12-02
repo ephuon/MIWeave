@@ -1,0 +1,117 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: rome-gpt2xl-single-edit
+  description: Compute and apply one ROME rank-one edit, then evaluate rewrite, paraphrase, and neighborhood continuations.
+  tags: [rome, factual-editing, gpt2-xl]
+
+environment:
+  model:
+    backend: transformers
+    source: gpt2-xl
+    revision: 15ea56dee5df4983c59b2538573817e1667135e2
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 1024
+    padding_side: right
+    truncation_side: right
+
+  data:
+    single_edit:
+      source: ../data/rome_single_edit.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        subject: subject
+        target: target_new
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+    edit_evaluation:
+      source: ../data/rome_edit_evaluation.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        candidates: candidates
+        preferred_index: preferred_index
+        evaluation_case: case
+      groups:
+        evaluation_case: case
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+  assets:
+    rome_moment:
+      kind: ActivationSecondMoment
+      source: ../assets/transformer.h.17.mlp.c_proj_float32_mom2_100000.npz
+      revision: 15ea56dee5df4983c59b2538573817e1667135e2
+    rome_contexts:
+      kind: template
+      source: ../assets/rome_contexts.json
+      revision: "2"
+
+  runtime:
+    seed: 1
+    device: auto
+    dtype: float32
+    default_batch_size: 8
+    num_workers: 2
+    deterministic: false
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/rome-gpt2xl-single-edit
+
+steps:
+  - id: baseline_scores
+    operator: score_continuations
+    inputs:
+      data: $env.data.edit_evaluation
+    params:
+      group_by: evaluation_case
+
+  - id: compute_rome_update
+    operator: rome.compute_update
+    inputs:
+      data: $env.data.single_edit
+      moment: $env.assets.rome_moment
+      contexts: $env.assets.rome_contexts
+    params:
+      layer: 17
+      preconditioning_solver: repository_inverse
+      optimization_steps: 20
+      learning_rate: 0.5
+      weight_decay: 0.5
+      kl_factor: 0.0625
+      clamp_norm_factor: 4.0
+      early_stop_loss: 0.05
+      preservation_template: "{subject} is a"
+      emit_diagnostics: true
+
+  - id: apply_rome_edit
+    operator: apply_weight_updates
+    inputs:
+      updates: $steps.compute_rome_update.updates
+
+  - id: edited_scores
+    operator: score_continuations
+    inputs:
+      data: $env.data.edit_evaluation
+      model: $steps.apply_rome_edit.model
+    params:
+      group_by: evaluation_case
+
+outputs:
+  - $steps.compute_rome_update.diagnostics
+  - $steps.compute_rome_update.updates
+  - $steps.apply_rome_edit.model
+  - $steps.baseline_scores.evaluation
+  - $steps.edited_scores.evaluation

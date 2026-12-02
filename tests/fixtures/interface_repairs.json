@@ -1,0 +1,1612 @@
+{
+  "operators": {
+    "activation_sharpness_decode": {
+      "implementation_version": "toy-paper-golden-v1-selectors-v2"
+    },
+    "build_contrastive_mean_direction": {
+      "implementation_version": "toy-paper-golden-v1-selectors-v2"
+    },
+    "capture_attention_maps": {
+      "implementation_version": "toy-paper-golden-v1-selectors-v2"
+    },
+    "compute_cett_contributions": {
+      "implementation_version": "toy-paper-golden-v1-selectors-v2"
+    },
+    "cooccurrence.measure_factual_cooccurrence": {
+      "inputs": {
+        "facts": {
+          "type_name": "DatasetView",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        },
+        "all_facts": {
+          "type_name": "DatasetView",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        },
+        "corpus": {
+          "type_name": "DatasetView",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        },
+        "protocol": {
+          "type_name": "Asset",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        },
+        "nltk_punkt": {
+          "type_name": "Asset",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        },
+        "nltk_punkt_tab": {
+          "type_name": "Asset",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        },
+        "nltk_stopwords": {
+          "type_name": "Asset",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        },
+        "model": {
+          "type_name": "ModelHandle",
+          "required": false,
+          "accepts_many": false,
+          "accepted_types": []
+        }
+      },
+      "outputs": {
+        "report": {
+          "type_name": "FactualCooccurrenceReport",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        }
+      },
+      "allowed_params": [
+        "batch_size",
+        "bins",
+        "chunk_tokens",
+        "corpus_text_field",
+        "expected_document_count",
+        "expected_fact_count",
+        "max_length",
+        "model_revision",
+        "model_source",
+        "tokenizer_revision"
+      ],
+      "required_params": [
+        "expected_document_count",
+        "expected_fact_count",
+        "model_revision",
+        "model_source",
+        "tokenizer_revision"
+      ],
+      "parameter_fields": {
+        "model_source": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "model_revision": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "tokenizer_revision": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "expected_fact_count": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "expected_document_count": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "batch_size": {
+          "required": false,
+          "default": 8,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "max_length": {
+          "required": false,
+          "default": 128,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "chunk_tokens": {
+          "required": false,
+          "default": 2048,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "corpus_text_field": {
+          "required": false,
+          "default": "text",
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "bins": {
+          "required": false,
+          "default": [
+            0,
+            10,
+            100,
+            1000,
+            10000,
+            100000
+          ],
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        }
+      },
+      "params_model_config": {
+        "extra": "forbid",
+        "strict": true,
+        "allow_inf_nan": false
+      },
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "model_source": {
+            "title": "Model Source",
+            "type": "string"
+          },
+          "model_revision": {
+            "title": "Model Revision",
+            "type": "string"
+          },
+          "tokenizer_revision": {
+            "title": "Tokenizer Revision",
+            "type": "string"
+          },
+          "expected_fact_count": {
+            "exclusiveMinimum": 0,
+            "title": "Expected Fact Count",
+            "type": "integer"
+          },
+          "expected_document_count": {
+            "exclusiveMinimum": 0,
+            "title": "Expected Document Count",
+            "type": "integer"
+          },
+          "batch_size": {
+            "default": 8,
+            "exclusiveMinimum": 0,
+            "title": "Batch Size",
+            "type": "integer"
+          },
+          "max_length": {
+            "default": 128,
+            "exclusiveMinimum": 0,
+            "title": "Max Length",
+            "type": "integer"
+          },
+          "chunk_tokens": {
+            "default": 2048,
+            "exclusiveMinimum": 0,
+            "title": "Chunk Tokens",
+            "type": "integer"
+          },
+          "corpus_text_field": {
+            "default": "text",
+            "title": "Corpus Text Field",
+            "type": "string"
+          },
+          "bins": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": "Bins",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_source",
+          "model_revision",
+          "tokenizer_revision",
+          "expected_fact_count",
+          "expected_document_count"
+        ],
+        "title": "MeasureFactualCooccurrenceParams",
+        "type": "object"
+      },
+      "params_alias_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "model_source": {
+            "title": "Model Source",
+            "type": "string"
+          },
+          "model_revision": {
+            "title": "Model Revision",
+            "type": "string"
+          },
+          "tokenizer_revision": {
+            "title": "Tokenizer Revision",
+            "type": "string"
+          },
+          "expected_fact_count": {
+            "exclusiveMinimum": 0,
+            "title": "Expected Fact Count",
+            "type": "integer"
+          },
+          "expected_document_count": {
+            "exclusiveMinimum": 0,
+            "title": "Expected Document Count",
+            "type": "integer"
+          },
+          "batch_size": {
+            "default": 8,
+            "exclusiveMinimum": 0,
+            "title": "Batch Size",
+            "type": "integer"
+          },
+          "max_length": {
+            "default": 128,
+            "exclusiveMinimum": 0,
+            "title": "Max Length",
+            "type": "integer"
+          },
+          "chunk_tokens": {
+            "default": 2048,
+            "exclusiveMinimum": 0,
+            "title": "Chunk Tokens",
+            "type": "integer"
+          },
+          "corpus_text_field": {
+            "default": "text",
+            "title": "Corpus Text Field",
+            "type": "string"
+          },
+          "bins": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": "Bins",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_source",
+          "model_revision",
+          "tokenizer_revision",
+          "expected_fact_count",
+          "expected_document_count"
+        ],
+        "title": "MeasureFactualCooccurrenceParams",
+        "type": "object"
+      },
+      "validator_declarations": {
+        "validators": {},
+        "field_validators": {},
+        "root_validators": {},
+        "model_validators": {
+          "validate_protocol": {
+            "mode": "after"
+          }
+        }
+      },
+      "schema_available": true,
+      "implementation_available": true,
+      "implementation_version": "cooccurrence-genuine-reduced-v5",
+      "supported_backends": [
+        "transformers"
+      ],
+      "required_operations": [
+        "causal_lm"
+      ],
+      "allows_multiple_models": false,
+      "parallel_strategy": "rank0_only",
+      "parallel_version": "parallel-v1"
+    },
+    "finetune_with_direction_intervention": {
+      "implementation_version": "expansion-direction-training-base-model-v2"
+    },
+    "fit_contrastive_centroid_directions": {
+      "allowed_params": [
+        "class_field",
+        "component",
+        "direction",
+        "layers",
+        "native_token_mean",
+        "negative_value",
+        "positive_value",
+        "span_field",
+        "token_selector"
+      ],
+      "parameter_fields": {
+        "class_field": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "positive_value": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "negative_value": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "component": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "layers": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "span_field": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "token_selector": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "native_token_mean": {
+          "required": false,
+          "default": false,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "direction": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        }
+      },
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "class_field": {
+            "title": "Class Field",
+            "type": "string"
+          },
+          "positive_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Positive Value"
+          },
+          "negative_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Negative Value"
+          },
+          "component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "layers": {
+            "anyOf": [
+              {
+                "const": "all",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Layers"
+          },
+          "span_field": {
+            "title": "Span Field",
+            "type": "string"
+          },
+          "token_selector": {
+            "title": "Token Selector"
+          },
+          "native_token_mean": {
+            "default": false,
+            "title": "Native Token Mean",
+            "type": "boolean"
+          },
+          "direction": {
+            "enum": [
+              "positive_minus_negative",
+              "negative_minus_positive"
+            ],
+            "title": "Direction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_field",
+          "positive_value",
+          "negative_value",
+          "component",
+          "layers",
+          "span_field",
+          "token_selector",
+          "direction"
+        ],
+        "title": "FitContrastiveCentroidDirectionsParams",
+        "type": "object"
+      },
+      "params_alias_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "class_field": {
+            "title": "Class Field",
+            "type": "string"
+          },
+          "positive_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Positive Value"
+          },
+          "negative_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Negative Value"
+          },
+          "component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "layers": {
+            "anyOf": [
+              {
+                "const": "all",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Layers"
+          },
+          "span_field": {
+            "title": "Span Field",
+            "type": "string"
+          },
+          "token_selector": {
+            "title": "Token Selector"
+          },
+          "native_token_mean": {
+            "default": false,
+            "title": "Native Token Mean",
+            "type": "boolean"
+          },
+          "direction": {
+            "enum": [
+              "positive_minus_negative",
+              "negative_minus_positive"
+            ],
+            "title": "Direction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_field",
+          "positive_value",
+          "negative_value",
+          "component",
+          "layers",
+          "span_field",
+          "token_selector",
+          "direction"
+        ],
+        "title": "FitContrastiveCentroidDirectionsParams",
+        "type": "object"
+      },
+      "implementation_version": "expansion-centroid-native-token-mean-v2"
+    },
+    "fit_contrastive_pca_direction": {
+      "allowed_params": [
+        "component",
+        "layer",
+        "method",
+        "negative_member",
+        "numeric_mode",
+        "positive_member",
+        "tokens"
+      ],
+      "parameter_fields": {
+        "positive_member": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "negative_member": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "component": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "layer": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "tokens": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "method": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "numeric_mode": {
+          "required": false,
+          "default": "canonical",
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        }
+      },
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "positive_member": {
+            "title": "Positive Member",
+            "type": "string"
+          },
+          "negative_member": {
+            "title": "Negative Member",
+            "type": "string"
+          },
+          "component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "layer": {
+            "minimum": 0,
+            "title": "Layer",
+            "type": "integer"
+          },
+          "tokens": {
+            "title": "Tokens"
+          },
+          "method": {
+            "const": "pca_pairwise",
+            "title": "Method",
+            "type": "string"
+          },
+          "numeric_mode": {
+            "default": "canonical",
+            "enum": [
+              "canonical",
+              "ibm_cast"
+            ],
+            "title": "Numeric Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "positive_member",
+          "negative_member",
+          "component",
+          "layer",
+          "tokens",
+          "method"
+        ],
+        "title": "FitContrastivePCADirectionParams",
+        "type": "object"
+      },
+      "params_alias_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "positive_member": {
+            "title": "Positive Member",
+            "type": "string"
+          },
+          "negative_member": {
+            "title": "Negative Member",
+            "type": "string"
+          },
+          "component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "layer": {
+            "minimum": 0,
+            "title": "Layer",
+            "type": "integer"
+          },
+          "tokens": {
+            "title": "Tokens"
+          },
+          "method": {
+            "const": "pca_pairwise",
+            "title": "Method",
+            "type": "string"
+          },
+          "numeric_mode": {
+            "default": "canonical",
+            "enum": [
+              "canonical",
+              "ibm_cast"
+            ],
+            "title": "Numeric Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "positive_member",
+          "negative_member",
+          "component",
+          "layer",
+          "tokens",
+          "method"
+        ],
+        "title": "FitContrastivePCADirectionParams",
+        "type": "object"
+      },
+      "implementation_version": "expansion-cast-repository-pca-v1"
+    },
+    "fit_persona_directions": {
+      "implementation_version": "toy-paper-golden-v1-selectors-v2"
+    },
+    "generate_with_bounded_direction": {
+      "implementation_version": "expansion-generate_with_bounded_direction-producer-v2"
+    },
+    "generate_with_conditional_direction": {
+      "allowed_params": [
+        "behavior_component",
+        "behavior_layer",
+        "comparator",
+        "condition_component",
+        "condition_layer",
+        "condition_reduction",
+        "max_new_tokens",
+        "numeric_mode",
+        "schedule",
+        "score_transform",
+        "strategy",
+        "strength",
+        "threshold"
+      ],
+      "parameter_fields": {
+        "condition_layer": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "condition_component": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "condition_reduction": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "score_transform": {
+          "required": false,
+          "default": "tanh_projection_cosine",
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "comparator": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "threshold": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "behavior_layer": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "behavior_component": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "strength": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "schedule": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "strategy": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "max_new_tokens": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "numeric_mode": {
+          "required": false,
+          "default": "canonical",
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        }
+      },
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "condition_layer": {
+            "minimum": 0,
+            "title": "Condition Layer",
+            "type": "integer"
+          },
+          "condition_component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Condition Component",
+            "type": "string"
+          },
+          "condition_reduction": {
+            "const": "mean_valid",
+            "title": "Condition Reduction",
+            "type": "string"
+          },
+          "score_transform": {
+            "const": "tanh_projection_cosine",
+            "default": "tanh_projection_cosine",
+            "title": "Score Transform",
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal"
+            ],
+            "title": "Comparator",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "behavior_layer": {
+            "minimum": 0,
+            "title": "Behavior Layer",
+            "type": "integer"
+          },
+          "behavior_component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Behavior Component",
+            "type": "string"
+          },
+          "strength": {
+            "title": "Strength",
+            "type": "number"
+          },
+          "schedule": {
+            "const": "prefill_and_decode",
+            "title": "Schedule",
+            "type": "string"
+          },
+          "strategy": {
+            "const": "greedy",
+            "title": "Strategy",
+            "type": "string"
+          },
+          "max_new_tokens": {
+            "exclusiveMinimum": 0,
+            "title": "Max New Tokens",
+            "type": "integer"
+          },
+          "numeric_mode": {
+            "default": "canonical",
+            "enum": [
+              "canonical",
+              "ibm_cast"
+            ],
+            "title": "Numeric Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition_layer",
+          "condition_component",
+          "condition_reduction",
+          "comparator",
+          "threshold",
+          "behavior_layer",
+          "behavior_component",
+          "strength",
+          "schedule",
+          "strategy",
+          "max_new_tokens"
+        ],
+        "title": "GenerateWithConditionalDirectionParams",
+        "type": "object"
+      },
+      "params_alias_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "condition_layer": {
+            "minimum": 0,
+            "title": "Condition Layer",
+            "type": "integer"
+          },
+          "condition_component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Condition Component",
+            "type": "string"
+          },
+          "condition_reduction": {
+            "const": "mean_valid",
+            "title": "Condition Reduction",
+            "type": "string"
+          },
+          "score_transform": {
+            "const": "tanh_projection_cosine",
+            "default": "tanh_projection_cosine",
+            "title": "Score Transform",
+            "type": "string"
+          },
+          "comparator": {
+            "enum": [
+              "greater_than",
+              "greater_or_equal",
+              "less_than",
+              "less_or_equal"
+            ],
+            "title": "Comparator",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "behavior_layer": {
+            "minimum": 0,
+            "title": "Behavior Layer",
+            "type": "integer"
+          },
+          "behavior_component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Behavior Component",
+            "type": "string"
+          },
+          "strength": {
+            "title": "Strength",
+            "type": "number"
+          },
+          "schedule": {
+            "const": "prefill_and_decode",
+            "title": "Schedule",
+            "type": "string"
+          },
+          "strategy": {
+            "const": "greedy",
+            "title": "Strategy",
+            "type": "string"
+          },
+          "max_new_tokens": {
+            "exclusiveMinimum": 0,
+            "title": "Max New Tokens",
+            "type": "integer"
+          },
+          "numeric_mode": {
+            "default": "canonical",
+            "enum": [
+              "canonical",
+              "ibm_cast"
+            ],
+            "title": "Numeric Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition_layer",
+          "condition_component",
+          "condition_reduction",
+          "comparator",
+          "threshold",
+          "behavior_layer",
+          "behavior_component",
+          "strength",
+          "schedule",
+          "strategy",
+          "max_new_tokens"
+        ],
+        "title": "GenerateWithConditionalDirectionParams",
+        "type": "object"
+      },
+      "implementation_version": "expansion-cast-native-generation-v2"
+    },
+    "generate_with_unit_intervention": {
+      "implementation_version": "expansion-generate_with_unit_intervention-producer-v2"
+    },
+    "h_neurons.measure_identification": {
+      "inputs": {
+        "data": {
+          "type_name": "DatasetView",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        },
+        "protocol": {
+          "type_name": "Asset",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        },
+        "model": {
+          "type_name": "ModelHandle",
+          "required": false,
+          "accepts_many": false,
+          "accepted_types": []
+        }
+      },
+      "outputs": {
+        "report": {
+          "type_name": "HNeuronIdentificationReport",
+          "required": true,
+          "accepts_many": false,
+          "accepted_types": []
+        }
+      },
+      "allowed_params": [
+        "epsilon",
+        "expected_record_count",
+        "layers",
+        "max_iterations",
+        "model_revision",
+        "model_source",
+        "random_state",
+        "regularization_c"
+      ],
+      "required_params": [
+        "expected_record_count",
+        "layers",
+        "model_revision",
+        "model_source"
+      ],
+      "parameter_fields": {
+        "model_source": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "model_revision": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "expected_record_count": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "layers": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "epsilon": {
+          "required": false,
+          "default": 1e-08,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "regularization_c": {
+          "required": false,
+          "default": 1.0,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "max_iterations": {
+          "required": false,
+          "default": 1000,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "random_state": {
+          "required": false,
+          "default": 42,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        }
+      },
+      "params_model_config": {
+        "extra": "forbid",
+        "strict": true,
+        "allow_inf_nan": false
+      },
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "model_source": {
+            "title": "Model Source",
+            "type": "string"
+          },
+          "model_revision": {
+            "title": "Model Revision",
+            "type": "string"
+          },
+          "expected_record_count": {
+            "exclusiveMinimum": 0,
+            "title": "Expected Record Count",
+            "type": "integer"
+          },
+          "layers": {
+            "anyOf": [
+              {
+                "const": "all",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Layers"
+          },
+          "epsilon": {
+            "default": 1e-08,
+            "exclusiveMinimum": 0.0,
+            "title": "Epsilon",
+            "type": "number"
+          },
+          "regularization_c": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Regularization C",
+            "type": "number"
+          },
+          "max_iterations": {
+            "default": 1000,
+            "exclusiveMinimum": 0,
+            "title": "Max Iterations",
+            "type": "integer"
+          },
+          "random_state": {
+            "default": 42,
+            "title": "Random State",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_source",
+          "model_revision",
+          "expected_record_count",
+          "layers"
+        ],
+        "title": "MeasureHNeuronIdentificationParams",
+        "type": "object"
+      },
+      "params_alias_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "model_source": {
+            "title": "Model Source",
+            "type": "string"
+          },
+          "model_revision": {
+            "title": "Model Revision",
+            "type": "string"
+          },
+          "expected_record_count": {
+            "exclusiveMinimum": 0,
+            "title": "Expected Record Count",
+            "type": "integer"
+          },
+          "layers": {
+            "anyOf": [
+              {
+                "const": "all",
+                "type": "string"
+              },
+              {
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Layers"
+          },
+          "epsilon": {
+            "default": 1e-08,
+            "exclusiveMinimum": 0.0,
+            "title": "Epsilon",
+            "type": "number"
+          },
+          "regularization_c": {
+            "default": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Regularization C",
+            "type": "number"
+          },
+          "max_iterations": {
+            "default": 1000,
+            "exclusiveMinimum": 0,
+            "title": "Max Iterations",
+            "type": "integer"
+          },
+          "random_state": {
+            "default": 42,
+            "title": "Random State",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_source",
+          "model_revision",
+          "expected_record_count",
+          "layers"
+        ],
+        "title": "MeasureHNeuronIdentificationParams",
+        "type": "object"
+      },
+      "validator_declarations": {
+        "validators": {},
+        "field_validators": {},
+        "root_validators": {},
+        "model_validators": {}
+      },
+      "schema_available": true,
+      "implementation_available": true,
+      "implementation_version": "h-neurons-genuine-reduced-v1",
+      "supported_backends": [
+        "transformers"
+      ],
+      "required_operations": [
+        "activation_capture",
+        "causal_lm"
+      ],
+      "allows_multiple_models": false,
+      "parallel_strategy": "rank0_only",
+      "parallel_version": "parallel-v1"
+    },
+    "project_vocabulary": {
+      "implementation_version": "expansion-project-vocabulary-runtime-dtype-v2-selectors-v2"
+    },
+    "score_activation_outliers": {
+      "implementation_version": "toy-paper-golden-v1-selectors-v2"
+    },
+    "score_centroid_contrast": {
+      "allowed_params": [
+        "component",
+        "ground_truth_field",
+        "layer",
+        "native_token_mean",
+        "negative_label",
+        "positive_label",
+        "span_field",
+        "threshold",
+        "token_selector"
+      ],
+      "parameter_fields": {
+        "layer": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "component": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "span_field": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "token_selector": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "native_token_mean": {
+          "required": false,
+          "default": false,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "threshold": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "positive_label": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "negative_label": {
+          "required": true,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        },
+        "ground_truth_field": {
+          "required": false,
+          "default": null,
+          "alias": null,
+          "validation_alias": null,
+          "serialization_alias": null
+        }
+      },
+      "params_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "minimum": 0,
+            "title": "Layer",
+            "type": "integer"
+          },
+          "component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "span_field": {
+            "title": "Span Field",
+            "type": "string"
+          },
+          "token_selector": {
+            "title": "Token Selector"
+          },
+          "native_token_mean": {
+            "default": false,
+            "title": "Native Token Mean",
+            "type": "boolean"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "positive_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Positive Label"
+          },
+          "negative_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Negative Label"
+          },
+          "ground_truth_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ground Truth Field"
+          }
+        },
+        "required": [
+          "layer",
+          "component",
+          "span_field",
+          "token_selector",
+          "threshold",
+          "positive_label",
+          "negative_label"
+        ],
+        "title": "ScoreCentroidContrastParams",
+        "type": "object"
+      },
+      "params_alias_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "layer": {
+            "minimum": 0,
+            "title": "Layer",
+            "type": "integer"
+          },
+          "component": {
+            "enum": [
+              "layer.input",
+              "layer.output"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "span_field": {
+            "title": "Span Field",
+            "type": "string"
+          },
+          "token_selector": {
+            "title": "Token Selector"
+          },
+          "native_token_mean": {
+            "default": false,
+            "title": "Native Token Mean",
+            "type": "boolean"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "positive_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Positive Label"
+          },
+          "negative_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Negative Label"
+          },
+          "ground_truth_field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Ground Truth Field"
+          }
+        },
+        "required": [
+          "layer",
+          "component",
+          "span_field",
+          "token_selector",
+          "threshold",
+          "positive_label",
+          "negative_label"
+        ],
+        "title": "ScoreCentroidContrastParams",
+        "type": "object"
+      },
+      "implementation_version": "expansion-centroid-native-token-mean-v2"
+    },
+    "score_direction_projection": {
+      "implementation_version": "toy-paper-golden-v1-selectors-v2"
+    },
+    "select_contrastive_direction": {
+      "implementation_version": "expansion-contrastive-fixed-source-math-v3"
+    }
+  },
+  "parameter_rules": {
+    "MeasureFactualCooccurrenceParams.validate_protocol": "Module(body=[FunctionDef(name='validate_protocol', args=arguments(posonlyargs=[], args=[arg(arg='self')], kwonlyargs=[], kw_defaults=[], defaults=[]), body=[If(test=BoolOp(op=Or(), values=[UnaryOp(op=Not(), operand=Attribute(value=Name(id='self', ctx=Load()), attr='model_source', ctx=Load())), UnaryOp(op=Not(), operand=Attribute(value=Name(id='self', ctx=Load()), attr='model_revision', ctx=Load())), UnaryOp(op=Not(), operand=Attribute(value=Name(id='self', ctx=Load()), attr='tokenizer_revision', ctx=Load()))]), body=[Raise(exc=Call(func=Name(id='ValueError', ctx=Load()), args=[Constant(value='model and tokenizer identities must not be empty')], keywords=[]))], orelse=[]), If(test=UnaryOp(op=Not(), operand=Attribute(value=Name(id='self', ctx=Load()), attr='corpus_text_field', ctx=Load())), body=[Raise(exc=Call(func=Name(id='ValueError', ctx=Load()), args=[Constant(value='corpus_text_field must not be empty')], keywords=[]))], orelse=[]), If(test=BoolOp(op=Or(), values=[UnaryOp(op=Not(), operand=Attribute(value=Name(id='self', ctx=Load()), attr='bins', ctx=Load())), Compare(left=Attribute(value=Name(id='self', ctx=Load()), attr='bins', ctx=Load()), ops=[NotEq()], comparators=[Call(func=Name(id='sorted', ctx=Load()), args=[Attribute(value=Name(id='self', ctx=Load()), attr='bins', ctx=Load())], keywords=[])])]), body=[Raise(exc=Call(func=Name(id='ValueError', ctx=Load()), args=[Constant(value='bins must be strictly increasing')], keywords=[]))], orelse=[]), Expr(value=Call(func=Name(id='_unique', ctx=Load()), args=[Attribute(value=Name(id='self', ctx=Load()), attr='bins', ctx=Load()), Constant(value='bins')], keywords=[])), Return(value=Name(id='self', ctx=Load()))], decorator_list=[Call(func=Name(id='model_validator', ctx=Load()), args=[], keywords=[keyword(arg='mode', value=Constant(value='after'))])], returns=Name(id='MeasureFactualCooccurrenceParams', ctx=Load()))], type_ignores=[])"
+  }
+}

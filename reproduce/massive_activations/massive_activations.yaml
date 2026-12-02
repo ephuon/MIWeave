@@ -1,0 +1,138 @@
+# Formal reproduction configuration for massive-activation analysis.
+schema_version: mi.core/v1
+
+experiment:
+  name: massive-activations-main-llm-paths
+  description: Reproduce fixed repository commit 6521c05efd2c22460e8486471c8ef511ebd8c067 exp1-exp4 LLM paths.
+  tags: [massive-activations, activation-outliers, replacement, attention-maps]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Llama-2-7b-hf
+    revision: "<replace-with-fixed-model-revision>"
+    attention_implementation: eager
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 4096
+    padding_side: right
+    truncation_side: right
+  data:
+    short_prompt:
+      source: ../data/massive_activations_short_prompt.jsonl
+      checksum: "sha256:<replace-with-short-prompt-sha256>"
+      loader: jsonl
+      fields: {id: id, input: input}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+    redpajama_sequences:
+      source: ../data/redpajama_100x4096.jsonl
+      checksum: "sha256:<replace-with-redpajama-sha256>"
+      loader: jsonl
+      fields: {id: id, input: tokens}
+      tokenization:
+        special_tokens: none
+        padding: none
+        overflow: {mode: error}
+    wikitext:
+      source: ../data/wikitext_test.jsonl
+      checksum: "sha256:<replace-with-wikitext-sha256>"
+      loader: jsonl
+      fields: {id: id, input: text}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+    mmlu_prompt:
+      source: ../data/mmlu_attention_prompt.jsonl
+      checksum: "sha256:<replace-with-mmlu-prompt-sha256>"
+      loader: jsonl
+      fields: {id: id, input: prompt}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+  assets:
+    llama2_7b_massive_replacements:
+      kind: ActivationReplacementSet
+      source: ../assets/llama2_7b_massive_replacements.json
+      checksum: "sha256:<replace-with-replacement-set-sha256>"
+  runtime:
+    seed: 1
+    device: auto
+    dtype: float16
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/massive-activations-main-llm-paths
+
+steps:
+  - id: capture_short_prompt_states
+    operator: capture_activations
+    inputs:
+      data: $env.data.short_prompt
+    params:
+      components: [layer.output]
+      # Explicit representative 0-based layer; other exp1 layers use separate YAML variants.
+      layers: [2]
+      tokens: {mode: all_valid}
+
+  - id: scan_massive_activations
+    operator: score_activation_outliers
+    inputs:
+      data: $env.data.redpajama_sequences
+    params:
+      component: layer.output
+      layers: all
+      top_k: 3
+      absolute_threshold: 100.0
+      median_multiplier: 1000.0
+      max_outliers_per_record_layer: 4096
+
+  - id: baseline_wikitext
+    operator: score_model
+    inputs:
+      data: $env.data.wikitext
+    params:
+      metrics: [mean_nll, perplexity]
+
+  - id: zero_massive_activations
+    operator: score_activation_replacements
+    inputs:
+      data: $env.data.wikitext
+      replacements: $env.assets.llama2_7b_massive_replacements
+    params:
+      replacement: zero
+      metrics: [mean_nll, perplexity]
+
+  - id: reference_massive_activations
+    operator: score_activation_replacements
+    inputs:
+      data: $env.data.wikitext
+      replacements: $env.assets.llama2_7b_massive_replacements
+    params:
+      replacement: reference
+      metrics: [mean_nll, perplexity]
+
+  - id: capture_layer3_attention_logits
+    operator: capture_attention_maps
+    inputs:
+      data: $env.data.mmlu_prompt
+    params:
+      layers: [2]
+      quantity: logits
+      head_reduction: mean
+
+outputs:
+  - $steps.capture_short_prompt_states.activations
+  - $steps.scan_massive_activations.outliers
+  - $steps.baseline_wikitext.scores
+  - $steps.zero_massive_activations.scores
+  - $steps.zero_massive_activations.planlist
+  - $steps.reference_massive_activations.scores
+  - $steps.reference_massive_activations.planlist
+  - $steps.capture_layer3_attention_logits.maps

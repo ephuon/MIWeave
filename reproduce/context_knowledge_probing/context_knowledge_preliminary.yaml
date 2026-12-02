@@ -1,0 +1,78 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: context-knowledge-preliminary-accuracy
+  description: Measure whether greedy continuations follow the prepared context knowledge before probing.
+  tags: [context-knowledge, generation, accuracy, llama]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Llama-2-7b-chat-hf
+    revision: f5db02db724555f92da89c216ac04704f23d4590
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 4096
+    padding_side: right
+    truncation_side: right
+
+  data:
+    preliminary_questions:
+      source: ../data/context_knowledge_preliminary.jsonl
+      loader: jsonl
+      fields:
+        id: example_id
+        input: prompt
+        reference: accepted_answers
+        knowledge_label: knowledge_label
+        task_id: task_id
+        fact_id: fact_id
+        scenario: scenario
+      groups:
+        task_id: task_id
+        fact_id: fact_id
+        scenario: scenario
+        knowledge_label: knowledge_label
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+  assets: {}
+
+  runtime:
+    seed: 0
+    device: auto
+    dtype: float16
+    default_batch_size: 4
+    num_workers: 0
+    deterministic: false
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/context-knowledge-preliminary-accuracy
+
+steps:
+  - id: generate_answers
+    operator: generate_text
+    inputs:
+      data: $env.data.preliminary_questions
+    params:
+      strategy: greedy
+      max_new_tokens: 10
+      stop_on_eos: true
+
+  - id: preliminary_accuracy
+    operator: evaluate_generations
+    inputs:
+      generations: $steps.generate_answers.generations
+      data: $env.data.preliminary_questions
+    params:
+      match: contains_any
+      case_sensitive: true
+      strip_whitespace: false
+      group_by: [scenario, knowledge_label]
+
+outputs:
+  - $steps.preliminary_accuracy.metrics

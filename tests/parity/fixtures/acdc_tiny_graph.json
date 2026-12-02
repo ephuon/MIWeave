@@ -1,0 +1,468 @@
+{
+  "fixture_kind": "official_acdc_runtime_oracle",
+  "official_runtime_generated": true,
+  "repository": "ArthurConmy/Automatic-Circuit-Discovery",
+  "semantics_reference_commit": "bc99ace817974b5584b7ee203d596a8e2bbcd399",
+  "model": "builtin://tiny-tlens-gpt2",
+  "model_seed": 23,
+  "runtime_seed": 17,
+  "data": "../golden/data/acdc_tlens.jsonl",
+  "clean_token_ids": [
+    5,
+    48,
+    45,
+    39,
+    41,
+    34,
+    43,
+    37,
+    58,
+    41,
+    34,
+    6,
+    51,
+    38,
+    34,
+    56,
+    44,
+    41,
+    34,
+    38,
+    51,
+    51,
+    47
+  ],
+  "corrupted_token_ids": [
+    7,
+    37,
+    54,
+    51,
+    48,
+    34,
+    43,
+    37,
+    58,
+    41,
+    34,
+    8,
+    37,
+    50,
+    34,
+    56,
+    44,
+    41,
+    34,
+    54,
+    45,
+    50,
+    43
+  ],
+  "threshold": 0.001,
+  "baseline_loss": 0.0,
+  "rows": [
+    [
+      "component=mlp|layer=1|port=output",
+      "component=residual|layer=1|port=post",
+      0.04410112649202347,
+      "keep"
+    ],
+    [
+      "component=attention|layer=1|head=1|port=result",
+      "component=residual|layer=1|port=post",
+      0.003318125115342241,
+      "keep"
+    ],
+    [
+      "component=attention|layer=1|head=0|port=result",
+      "component=residual|layer=1|port=post",
+      0.0030998724639488273,
+      "keep"
+    ],
+    [
+      "component=mlp|layer=0|port=output",
+      "component=residual|layer=1|port=post",
+      0.03415052659214268,
+      "keep"
+    ],
+    [
+      "component=attention|layer=0|head=1|port=result",
+      "component=residual|layer=1|port=post",
+      0.0007824014999044948,
+      "prune"
+    ],
+    [
+      "component=attention|layer=0|head=0|port=result",
+      "component=residual|layer=1|port=post",
+      0.007701692637056112,
+      "keep"
+    ],
+    [
+      "component=embedding",
+      "component=residual|layer=1|port=post",
+      0.02952290466055274,
+      "keep"
+    ],
+    [
+      "component=attention|layer=1|head=1|port=result",
+      "component=mlp|layer=1|port=input",
+      8.953316137194633e-05,
+      "prune"
+    ],
+    [
+      "component=attention|layer=1|head=0|port=result",
+      "component=mlp|layer=1|port=input",
+      0.004792934283614159,
+      "keep"
+    ],
+    [
+      "component=mlp|layer=0|port=output",
+      "component=mlp|layer=1|port=input",
+      0.03380303084850311,
+      "keep"
+    ],
+    [
+      "component=attention|layer=0|head=1|port=result",
+      "component=mlp|layer=1|port=input",
+      0.00031213159672915936,
+      "prune"
+    ],
+    [
+      "component=attention|layer=0|head=0|port=result",
+      "component=mlp|layer=1|port=input",
+      0.0035911735612899065,
+      "keep"
+    ],
+    [
+      "component=embedding",
+      "component=mlp|layer=1|port=input",
+      0.005187672795727849,
+      "keep"
+    ],
+    [
+      "component=attention|layer=1|head=1|port=v",
+      "component=attention_projection|layer=1|head=1|port=v",
+      0.008141242200508714,
+      "keep"
+    ],
+    [
+      "component=attention|layer=1|head=0|port=v",
+      "component=attention_projection|layer=1|head=0|port=v",
+      0.004153441870585084,
+      "keep"
+    ],
+    [
+      "component=attention|layer=1|head=1|port=k",
+      "component=attention_projection|layer=1|head=1|port=k",
+      0.00288700801320374,
+      "keep"
+    ],
+    [
+      "component=attention|layer=1|head=0|port=k",
+      "component=attention_projection|layer=1|head=0|port=k",
+      0.0008849555160850286,
+      "prune"
+    ],
+    [
+      "component=attention|layer=1|head=1|port=q",
+      "component=attention_projection|layer=1|head=1|port=q",
+      0.0008679777383804321,
+      "prune"
+    ],
+    [
+      "component=attention|layer=1|head=0|port=q",
+      "component=attention_projection|layer=1|head=0|port=q",
+      -0.0008070161566138268,
+      "prune"
+    ],
+    [
+      "component=mlp|layer=0|port=output",
+      "component=attention|layer=1|head=1|port=v",
+      0.0011250837706029415,
+      "keep"
+    ],
+    [
+      "component=attention|layer=0|head=1|port=result",
+      "component=attention|layer=1|head=1|port=v",
+      7.079029455780983e-05,
+      "prune"
+    ],
+    [
+      "component=attention|layer=0|head=0|port=result",
+      "component=attention|layer=1|head=1|port=v",
+      0.004431582055985928,
+      "keep"
+    ],
+    [
+      "component=embedding",
+      "component=attention|layer=1|head=1|port=v",
+      7.706694304943085e-05,
+      "prune"
+    ],
+    [
+      "component=mlp|layer=0|port=output",
+      "component=attention|layer=1|head=0|port=v",
+      -7.101218216121197e-05,
+      "prune"
+    ],
+    [
+      "component=attention|layer=0|head=1|port=result",
+      "component=attention|layer=1|head=0|port=v",
+      0.0006874804385006428,
+      "prune"
+    ],
+    [
+      "component=attention|layer=0|head=0|port=result",
+      "component=attention|layer=1|head=0|port=v",
+      0.005562368547543883,
+      "keep"
+    ],
+    [
+      "component=embedding",
+      "component=attention|layer=1|head=0|port=v",
+      -0.0003513942938297987,
+      "prune"
+    ],
+    [
+      "component=mlp|layer=0|port=output",
+      "component=attention|layer=1|head=1|port=k",
+      6.083794869482517e-05,
+      "prune"
+    ],
+    [
+      "component=attention|layer=0|head=1|port=result",
+      "component=attention|layer=1|head=1|port=k",
+      0.00011881417594850063,
+      "prune"
+    ],
+    [
+      "component=attention|layer=0|head=0|port=result",
+      "component=attention|layer=1|head=1|port=k",
+      5.9627462178468704e-05,
+      "prune"
+    ],
+    [
+      "component=embedding",
+      "component=attention|layer=1|head=1|port=k",
+      -0.0002367000561207533,
+      "prune"
+    ],
+    [
+      "component=attention|layer=0|head=1|port=result",
+      "component=mlp|layer=0|port=input",
+      0.007476761704310775,
+      "keep"
+    ],
+    [
+      "component=attention|layer=0|head=0|port=result",
+      "component=mlp|layer=0|port=input",
+      0.059688463574275374,
+      "keep"
+    ],
+    [
+      "component=embedding",
+      "component=mlp|layer=0|port=input",
+      0.07023611129261553,
+      "keep"
+    ],
+    [
+      "component=attention|layer=0|head=1|port=v",
+      "component=attention_projection|layer=0|head=1|port=v",
+      0.011556342476978898,
+      "keep"
+    ],
+    [
+      "component=attention|layer=0|head=0|port=v",
+      "component=attention_projection|layer=0|head=0|port=v",
+      0.011717735091224313,
+      "keep"
+    ],
+    [
+      "component=attention|layer=0|head=1|port=k",
+      "component=attention_projection|layer=0|head=1|port=k",
+      0.0016015886794775724,
+      "keep"
+    ],
+    [
+      "component=attention|layer=0|head=0|port=k",
+      "component=attention_projection|layer=0|head=0|port=k",
+      0.002411234425380826,
+      "keep"
+    ],
+    [
+      "component=attention|layer=0|head=1|port=q",
+      "component=attention_projection|layer=0|head=1|port=q",
+      0.000976113835349679,
+      "prune"
+    ],
+    [
+      "component=attention|layer=0|head=0|port=q",
+      "component=attention_projection|layer=0|head=0|port=q",
+      0.17332954332232475,
+      "keep"
+    ],
+    [
+      "component=embedding",
+      "component=attention|layer=0|head=1|port=v",
+      0.009277401491999626,
+      "keep"
+    ],
+    [
+      "component=embedding",
+      "component=attention|layer=0|head=0|port=v",
+      0.010155244264751673,
+      "keep"
+    ],
+    [
+      "component=embedding",
+      "component=attention|layer=0|head=1|port=k",
+      9.302608668804169e-05,
+      "prune"
+    ],
+    [
+      "component=embedding",
+      "component=attention|layer=0|head=0|port=k",
+      0.003658565692603588,
+      "keep"
+    ],
+    [
+      "component=embedding",
+      "component=attention|layer=0|head=0|port=q",
+      0.1610765908844769,
+      "keep"
+    ]
+  ],
+  "initial_edge_count": 58,
+  "final_edge_count": 28,
+  "final_edges": [
+    {
+      "sender": "component=mlp|layer=1|port=output",
+      "receiver": "component=residual|layer=1|port=post"
+    },
+    {
+      "sender": "component=attention|layer=1|head=1|port=result",
+      "receiver": "component=residual|layer=1|port=post"
+    },
+    {
+      "sender": "component=attention|layer=1|head=0|port=result",
+      "receiver": "component=residual|layer=1|port=post"
+    },
+    {
+      "sender": "component=mlp|layer=0|port=output",
+      "receiver": "component=residual|layer=1|port=post"
+    },
+    {
+      "sender": "component=attention|layer=0|head=0|port=result",
+      "receiver": "component=residual|layer=1|port=post"
+    },
+    {
+      "sender": "component=embedding",
+      "receiver": "component=residual|layer=1|port=post"
+    },
+    {
+      "sender": "component=attention|layer=1|head=0|port=result",
+      "receiver": "component=mlp|layer=1|port=input"
+    },
+    {
+      "sender": "component=mlp|layer=0|port=output",
+      "receiver": "component=mlp|layer=1|port=input"
+    },
+    {
+      "sender": "component=attention|layer=0|head=0|port=result",
+      "receiver": "component=mlp|layer=1|port=input"
+    },
+    {
+      "sender": "component=embedding",
+      "receiver": "component=mlp|layer=1|port=input"
+    },
+    {
+      "sender": "component=attention|layer=1|head=1|port=k",
+      "receiver": "component=attention_projection|layer=1|head=1|port=k"
+    },
+    {
+      "sender": "component=attention|layer=1|head=1|port=v",
+      "receiver": "component=attention_projection|layer=1|head=1|port=v"
+    },
+    {
+      "sender": "component=attention|layer=1|head=0|port=v",
+      "receiver": "component=attention_projection|layer=1|head=0|port=v"
+    },
+    {
+      "sender": "component=mlp|layer=0|port=output",
+      "receiver": "component=attention|layer=1|head=1|port=v"
+    },
+    {
+      "sender": "component=attention|layer=0|head=0|port=result",
+      "receiver": "component=attention|layer=1|head=1|port=v"
+    },
+    {
+      "sender": "component=attention|layer=0|head=0|port=result",
+      "receiver": "component=attention|layer=1|head=0|port=v"
+    },
+    {
+      "sender": "component=attention|layer=0|head=1|port=result",
+      "receiver": "component=mlp|layer=0|port=input"
+    },
+    {
+      "sender": "component=attention|layer=0|head=0|port=result",
+      "receiver": "component=mlp|layer=0|port=input"
+    },
+    {
+      "sender": "component=embedding",
+      "receiver": "component=mlp|layer=0|port=input"
+    },
+    {
+      "sender": "component=attention|layer=0|head=0|port=q",
+      "receiver": "component=attention_projection|layer=0|head=0|port=q"
+    },
+    {
+      "sender": "component=attention|layer=0|head=1|port=k",
+      "receiver": "component=attention_projection|layer=0|head=1|port=k"
+    },
+    {
+      "sender": "component=attention|layer=0|head=0|port=k",
+      "receiver": "component=attention_projection|layer=0|head=0|port=k"
+    },
+    {
+      "sender": "component=attention|layer=0|head=1|port=v",
+      "receiver": "component=attention_projection|layer=0|head=1|port=v"
+    },
+    {
+      "sender": "component=attention|layer=0|head=0|port=v",
+      "receiver": "component=attention_projection|layer=0|head=0|port=v"
+    },
+    {
+      "sender": "component=embedding",
+      "receiver": "component=attention|layer=0|head=0|port=q"
+    },
+    {
+      "sender": "component=embedding",
+      "receiver": "component=attention|layer=0|head=0|port=k"
+    },
+    {
+      "sender": "component=embedding",
+      "receiver": "component=attention|layer=0|head=1|port=v"
+    },
+    {
+      "sender": "component=embedding",
+      "receiver": "component=attention|layer=0|head=0|port=v"
+    }
+  ],
+  "node_steps": 30,
+  "automatic_edge_removals": [
+    {
+      "after_step": 13,
+      "row_remaining": 43,
+      "repository_remaining": 31
+    },
+    {
+      "after_step": 27,
+      "row_remaining": 29,
+      "repository_remaining": 28
+    }
+  ],
+  "source_files": {
+    "acdc/TLACDCCorrespondence.py": "60f4396be6b77dd2b4b08c109e9e29dab2b40a9c8589bd18c12867b78557e53a",
+    "acdc/TLACDCExperiment.py": "47aab4ee931db4945b97b9dcf86212841d08fb2668cc70ca1b14bd030f1665ba",
+    "acdc/TLACDCEdge.py": "983fe6e21ca160ae277e50ad2e0492ad51a33c1238bd2b1630c61e981d143a0e"
+  }
+}

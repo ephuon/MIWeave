@@ -1,0 +1,71 @@
+# Fixed-repository L3 variant. The paper 80/20 variant remains in concept_depth.yaml.
+schema_version: mi.core/v1
+
+experiment:
+  name: concept-depth-repository-layerwise-probes
+  description: Reproduce the fixed repository 60/40 sklearn L2-logistic layer-probe variant at commit 4902d58365f7cdc603cfe71c0b627dfbcd1a1125.
+  tags: [concept-depth, probing, mlp-input, repository-variant, public-reduced-l3]
+
+environment:
+  model:
+    backend: transformers
+    source: google/gemma-2b
+    revision: "<replace-with-fixed-model-revision>"
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: right
+    truncation_side: right
+  data:
+    concept_examples:
+      source: ../data/concept_depth_examples.jsonl
+      checksum: "sha256:<replace-with-concept-data-sha256>"
+      loader: jsonl
+      fields: {id: id, input: rendered_prompt, label: label, dataset_id: dataset_id, noise_variant: noise_variant, probe_split: probe_split}
+      groups: {dataset_id: dataset_id, noise_variant: noise_variant}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+  assets: {}
+  runtime:
+    seed: 42
+    device: auto
+    dtype: float16
+    default_batch_size: 4
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/concept-depth-repository-layerwise-probes
+
+steps:
+  - id: capture_concept_states
+    operator: capture_activations
+    inputs: {data: $env.data.concept_examples}
+    params:
+      components: [mlp.input]
+      layers: all
+      tokens: {mode: last}
+
+  - id: train_layer_probes
+    operator: train_probe
+    inputs:
+      activations: $steps.capture_concept_states.activations
+      data: $env.data.concept_examples
+    params:
+      probe: linear
+      label_field: label
+      solver: lbfgs
+      max_iterations: 100
+      regularization_c: 1.0
+      train_fraction: 0.6
+      split_field: probe_split
+      train_values: [train]
+      validation_values: [validation]
+      test_values: [test]
+      controls: []
+
+outputs:
+  - $steps.train_layer_probes.probes
+  - $steps.train_layer_probes.predictions

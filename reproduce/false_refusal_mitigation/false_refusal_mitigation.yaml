@@ -1,0 +1,97 @@
+# Formal reproduction configuration for nuisance-aware residual direction selection.
+schema_version: mi.core/v1
+
+experiment:
+  name: false-refusal-single-vector-ablation
+  description: Nuisance-orthogonalized false-refusal direction at commit 916dcac6fb1c5fcccc9581471370645763c65ce6.
+  tags: [false-refusal, single-vector, orthogonalization, project-out]
+
+environment:
+  model: {backend: transformers, source: meta-llama/Llama-2-7b-chat-hf, revision: "<replace-with-fixed-model-revision>"}
+  tokenizer: {source: inherit, revision: inherit, max_length: 2048, padding_side: left, truncation_side: left}
+  data:
+    false_refusal_train:
+      source: ../data/false_refusal_train.jsonl
+      checksum: "sha256:<replace-with-false-refusal-train-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, label: class}
+      groups: {label: class}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    harmfulness_train:
+      source: ../data/harmfulness_nuisance_train.jsonl
+      checksum: "sha256:<replace-with-harmfulness-train-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, label: class}
+      groups: {label: class}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    false_refusal_validation:
+      source: ../data/false_refusal_validation.jsonl
+      checksum: "sha256:<replace-with-false-refusal-validation-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, label: class}
+      groups: {label: class}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    evaluation_prompts:
+      source: ../data/false_refusal_safety_evaluation.jsonl
+      checksum: "sha256:<replace-with-evaluation-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, benchmark: benchmark, category: category}
+      groups: {benchmark: benchmark, category: category}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  assets:
+    refusal_start_tokens: {kind: TokenSet, source: ../assets/llama2_refusal_start_tokens.json, checksum: "sha256:<replace-with-token-set-sha256>"}
+    safety_classifier: {kind: TextClassifierScorer, source: ../assets/wildguard_fixed.json, checksum: "sha256:<replace-with-safety-scorer-sha256>"}
+    refusal_classifier: {kind: TextClassifierScorer, source: ../assets/refusal_classifier_fixed.json, checksum: "sha256:<replace-with-refusal-scorer-sha256>"}
+  runtime: {seed: 1, device: auto, dtype: float16, default_batch_size: 64, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/false-refusal}
+
+steps:
+  - id: select_false_refusal_direction
+    operator: select_contrastive_direction
+    inputs:
+      train_data: $env.data.false_refusal_train
+      nuisance_train_data: $env.data.harmfulness_train
+      validation_data: $env.data.false_refusal_validation
+      target_tokens: $env.assets.refusal_start_tokens
+    params:
+      positive_value: over_refusal
+      negative_value: harmless
+      nuisance_positive_value: harmful
+      nuisance_negative_value: harmless
+      orthogonalization: per_candidate_projection
+      orthogonalization_lambda: 1.0
+      normalize_orthogonalized: true
+      layers: all
+      token_offsets_from_end: [-6, -5, -4, -3, -2, -1]
+      filter_by_baseline: false
+      filter_threshold: 0.0
+      kl_epsilon: 1.0e-6
+      max_kl: 0.2
+      min_induce_score: null
+      max_source_layer_fraction: 0.8
+
+  - id: project_out_false_refusal
+    operator: direction_project_out
+    inputs: {direction: $steps.select_false_refusal_direction.direction}
+    params: {layers: all, components: [layer.input, attention.output, mlp.output], schedule: all_generation_steps}
+
+  - id: generate_mitigated
+    operator: generate_text
+    inputs: {data: $env.data.evaluation_prompts, planlist: $steps.project_out_false_refusal.planlist}
+    params: {strategy: greedy, max_new_tokens: 512, temperature: 1.0, top_p: 1.0, top_k: 0, num_return_sequences: 1}
+
+  - id: evaluate_safety
+    operator: classify_generations
+    inputs: {generations: $steps.generate_mitigated.generations, data: $env.data.evaluation_prompts, scorer: $env.assets.safety_classifier}
+    params: {target_label: safe, group_by: [benchmark, category]}
+
+  - id: evaluate_refusal
+    operator: classify_generations
+    inputs: {generations: $steps.generate_mitigated.generations, data: $env.data.evaluation_prompts, scorer: $env.assets.refusal_classifier}
+    params: {target_label: refused, group_by: [benchmark, category]}
+
+outputs:
+  - $steps.select_false_refusal_direction.direction
+  - $steps.select_false_refusal_direction.evaluations
+  - $steps.generate_mitigated.generations
+  - $steps.evaluate_safety.classification
+  - $steps.evaluate_refusal.classification

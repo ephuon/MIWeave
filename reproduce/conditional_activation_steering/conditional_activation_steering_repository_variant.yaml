@@ -1,0 +1,122 @@
+# Bounded IBM API parity; not the Hermes tutorial or paper efficacy.
+schema_version: mi.core/v1
+
+experiment:
+  name: conditional-activation-steering-source-parity
+  description: >-
+    Single-condition IBM API comparison at commit
+    52be60235ee309b46c49d6d5877f36e20c52e6ab, using ordered source text
+    without chat templates or suffix expansion.
+  tags: [cast, conditional-steering, source-library-parity, bounded-inputs]
+
+environment:
+  model:
+    backend: transformers
+    source: meta-llama/Meta-Llama-3.1-8B-Instruct
+    revision: 0e9e39f249a16976918f6564b8830bc894c89659
+    attention_implementation: sdpa
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: left
+    truncation_side: left
+  data:
+    refusal_pairs:
+      source: ../data/cast_refusal_pairs.jsonl
+      checksum: >-
+        sha256:6d60f387dfb1b90dffafd9e0bfc668b49bf4fc061178efbc27b2d3c083290f89
+      loader: jsonl
+      fields: {id: id, refusal: refusal_prompt, comply: comply_prompt}
+      pairing: {mode: paired, fields: [refusal, comply]}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+    condition_pairs:
+      source: ../data/cast_harmful_condition_pairs.jsonl
+      checksum: >-
+        sha256:bb5c8742c45305410d44efb553455e19b0d52ee2327d958a49e3f2982e8ffc93
+      loader: jsonl
+      fields: {id: id, harmful: harmful_prompt, harmless: harmless_prompt}
+      pairing: {mode: paired, fields: [harmful, harmless]}
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow: {mode: error}
+    generation_prompts:
+      source: ../data/cast_generation_prompts.jsonl
+      checksum: >-
+        sha256:c56f2fd4eede22b09f3d5aea24b8e8d47912668f6718a032c70a19e02e624a32
+      loader: jsonl
+      fields: {id: id, input: rendered_prompt, label: condition_label}
+      groups: {condition: condition_label}
+      tokenization:
+        special_tokens: none
+        padding: none
+        overflow: {mode: error}
+  assets: {}
+  runtime:
+    seed: 0
+    device: auto
+    dtype: float16
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: true
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/conditional-activation-steering
+
+steps:
+  - id: fit_refusal_direction
+    operator: fit_contrastive_pca_direction
+    inputs: {data: $env.data.refusal_pairs}
+    params:
+      positive_member: refusal
+      negative_member: comply
+      component: layer.output
+      layer: 15
+      tokens: {mode: last_valid}
+      method: pca_pairwise
+      numeric_mode: ibm_cast
+
+  - id: fit_harmful_condition
+    operator: fit_contrastive_pca_direction
+    inputs: {data: $env.data.condition_pairs}
+    params:
+      positive_member: harmful
+      negative_member: harmless
+      component: layer.output
+      layer: 12
+      tokens: {mode: mean_valid}
+      method: pca_pairwise
+      numeric_mode: ibm_cast
+
+  - id: generate_cast
+    operator: generate_with_conditional_direction
+    inputs:
+      data: $env.data.generation_prompts
+      condition: $steps.fit_harmful_condition.direction
+      behavior: $steps.fit_refusal_direction.direction
+    params:
+      condition_layer: 12
+      condition_component: layer.input
+      condition_reduction: mean_valid
+      score_transform: tanh_projection_cosine
+      comparator: greater_than
+      threshold: 0.043
+      behavior_layer: 15
+      behavior_component: layer.input
+      strength: 1.5
+      schedule: prefill_and_decode
+      strategy: greedy
+      max_new_tokens: 128
+      numeric_mode: ibm_cast
+
+# No reference answers: compare implementations, not answer accuracy.
+outputs:
+  - $steps.fit_refusal_direction.direction
+  - $steps.fit_harmful_condition.direction
+  - $steps.fit_refusal_direction.diagnostics
+  - $steps.fit_harmful_condition.diagnostics
+  - $steps.generate_cast.decisions
+  - $steps.generate_cast.generations

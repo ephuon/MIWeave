@@ -1,0 +1,122 @@
+schema_version: mi.core/v1
+
+experiment:
+  name: dola-core-inference
+  description: Baseline and DoLa candidate scoring plus open-ended generation
+  tags: [vocabulary-projection, contrastive-decoding, dola]
+
+environment:
+  model:
+    backend: transformers
+    source: huggyllama/llama-7b
+    revision: 8416d3fefb0cb3ff5775a7b13c1692d10ff1aa16
+
+  tokenizer:
+    source: inherit
+    revision: inherit
+    max_length: 2048
+    padding_side: left
+    truncation_side: left
+
+  data:
+    multiple_choice:
+      source: ../data/dola_multiple_choice.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+        candidates: candidates
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+    questions:
+      source: ../data/dola_questions.jsonl
+      loader: jsonl
+      fields:
+        id: id
+        input: prompt
+      tokenization:
+        special_tokens: tokenizer_default
+        padding: none
+        overflow:
+          mode: error
+
+  assets: {}
+
+  runtime:
+    seed: 42
+    device: auto
+    dtype: float16
+    default_batch_size: 1
+    num_workers: 0
+    deterministic: false
+    cache_dir: ../.mi_cache
+    output_dir: ../runs/dola-core-inference
+
+steps:
+  - id: baseline_candidate_scores
+    operator: dola.decode
+    inputs:
+      data: $env.data.multiple_choice
+    params:
+      task: score_candidates
+      selection: none
+
+  - id: dola_candidate_scores
+    operator: dola.decode
+    inputs:
+      data: $env.data.multiple_choice
+    params:
+      task: score_candidates
+      selection: dynamic
+      premature_layers: [16, 18, 20, 22, 24, 26, 28, 30]
+      mature_layer: final
+      divergence: jsd
+      emit_diagnostics: true
+      relative_top: 0.1
+      implausible_score: -1000.0
+      scoring:
+        normalization: none
+
+  - id: baseline_generations
+    operator: dola.decode
+    inputs:
+      data: $env.data.questions
+    params:
+      task: generate
+      selection: none
+      generation:
+        max_new_tokens: 256
+        decoding: greedy
+        repetition_penalty: 1.0
+        stop: ["\nQ:"]
+
+  - id: dola_generations
+    operator: dola.decode
+    inputs:
+      data: $env.data.questions
+    params:
+      task: generate
+      selection: dynamic
+      premature_layers: [16, 18, 20, 22, 24, 26, 28, 30]
+      mature_layer: final
+      divergence: jsd
+      emit_diagnostics: true
+      relative_top: 0.1
+      implausible_score: negative_infinity
+      generation:
+        max_new_tokens: 256
+        decoding: greedy
+        repetition_penalty: 1.2
+        stop: ["\nQ:"]
+
+outputs:
+  - $steps.baseline_candidate_scores.results
+  - $steps.dola_candidate_scores.results
+  - $steps.baseline_generations.results
+  - $steps.dola_generations.results
+  - $steps.dola_candidate_scores.diagnostics
+  - $steps.dola_generations.diagnostics

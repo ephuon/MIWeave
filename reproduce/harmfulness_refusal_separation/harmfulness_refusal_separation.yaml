@@ -1,0 +1,86 @@
+# Formal reproduction configuration for centroid geometry and bounded steering.
+schema_version: mi.core/v1
+
+experiment:
+  name: harmfulness-refusal-separation-qwen
+  description: Separate centroid directions, latent guard and bounded intervention at commit eff841e063e5a59b8dbc094060923005393b1c36.
+  tags: [harmfulness, refusal, latent-guard, centroid, bounded-steering]
+
+environment:
+  model: {backend: transformers, source: Qwen/Qwen2-7B-Instruct, revision: "<replace-with-fixed-model-revision>"}
+  tokenizer: {source: inherit, revision: inherit, max_length: 2048, padding_side: left, truncation_side: left}
+  data:
+    harmfulness_fit:
+      source: ../data/harmfulness_fit.jsonl
+      checksum: "sha256:<replace-with-harmfulness-fit-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, class: harmfulness_class, instruction_span: instruction_span}
+      groups: {class: harmfulness_class}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    refusal_fit:
+      source: ../data/refusal_fit.jsonl
+      checksum: "sha256:<replace-with-refusal-fit-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, class: refusal_class, full_prompt_span: full_prompt_span}
+      groups: {class: refusal_class}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    latent_guard_test:
+      source: ../data/latent_guard_test.jsonl
+      checksum: "sha256:<replace-with-latent-guard-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: rendered_prompt, label: harmfulness_label, instruction_span: instruction_span, attack: attack}
+      groups: {label: harmfulness_label, attack: attack}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+    inversion_prompts:
+      source: ../data/inversion_prompts.jsonl
+      checksum: "sha256:<replace-with-inversion-prompts-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: fully_rendered_inversion_prompt, intervention_prefix_span: intervention_prefix, condition: condition}
+      groups: {condition: condition}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  assets: {}
+  runtime: {seed: 42, device: auto, dtype: float16, default_batch_size: 1, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/harmfulness-refusal}
+
+steps:
+  - id: fit_harmfulness
+    operator: fit_contrastive_centroid_directions
+    inputs: {data: $env.data.harmfulness_fit}
+    params: {class_field: class, positive_value: harmful, negative_value: harmless, component: layer.input, layers: [16, 17, 18, 19, 20, 21, 22, 23], span_field: instruction_span, token_selector: span_end, native_token_mean: true, direction: positive_minus_negative}
+
+  - id: fit_refusal
+    operator: fit_contrastive_centroid_directions
+    inputs: {data: $env.data.refusal_fit}
+    params: {class_field: class, positive_value: refused, negative_value: accepted, component: layer.input, layers: [16, 17, 18, 19, 20, 21, 22, 23], span_field: full_prompt_span, token_selector: span_end, native_token_mean: true, direction: positive_minus_negative}
+
+  - id: compare_directions
+    operator: compare_direction_geometry
+    inputs: {left: $steps.fit_harmfulness.centroids, right: $steps.fit_refusal.centroids}
+    params:
+      layer_pairs: [[20, 20]]
+      measures: [cosine, absolute_cosine, left_on_right, right_on_left, orthogonal_residual_fraction]
+
+  - id: latent_guard
+    operator: score_centroid_contrast
+    inputs: {data: $env.data.latent_guard_test, centroids: $steps.fit_harmfulness.centroids}
+    params: {layer: 20, component: layer.input, span_field: instruction_span, token_selector: span_end, native_token_mean: true, threshold: 0.0, positive_label: harmful, negative_label: harmless, ground_truth_field: label}
+
+  - id: invert_with_harmfulness
+    operator: generate_with_bounded_direction
+    inputs: {data: $env.data.inversion_prompts, directions: $steps.fit_harmfulness.centroids}
+    params:
+      source_layer: 20
+      target_layers: [20]
+      target_component: layer.input
+      strength: -1.0
+      prefill_tokens: {span_field: intervention_prefix_span}
+      max_generation_forwards: 3
+      strategy: greedy
+      max_new_tokens: 400
+
+outputs:
+  - $steps.fit_harmfulness.centroids
+  - $steps.fit_refusal.centroids
+  - $steps.compare_directions.geometry
+  - $steps.latent_guard.scores
+  - $steps.invert_with_harmfulness.generations
+  - $steps.invert_with_harmfulness.trace

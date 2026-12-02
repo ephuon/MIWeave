@@ -1,0 +1,10 @@
+{
+  "operators": {
+    "capture_attention_maps": {
+      "implementation_version": "attention-capture-source-precision-v3"
+    },
+    "score_attention_outliers": {
+      "implementation_version": "attention-outliers-source-precision-v2"
+    }
+  }
+}

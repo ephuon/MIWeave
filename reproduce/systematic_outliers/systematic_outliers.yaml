@@ -1,0 +1,51 @@
+# Formal paper-canonical configuration for systematic outliers.
+schema_version: mi.core/v1
+
+experiment:
+  name: systematic-outlier-localization-paper
+  description: Paper-canonical activation, weight, and attention outlier rules, audited against commit 5559abed0cce13875659a8be29dff0f5088cc376.
+  tags: [systematic-outliers, activation, weight, attention, paper-canonical]
+
+environment:
+  model: {backend: transformers, source: meta-llama/Llama-2-7b-hf, revision: "<replace-with-fixed-model-revision>"}
+  tokenizer: {source: inherit, revision: inherit, max_length: 2048, padding_side: right, truncation_side: right}
+  data:
+    analysis_prompts:
+      source: ../data/systematic_outlier_prompts.jsonl
+      checksum: "sha256:<replace-with-prompt-data-sha256>"
+      loader: jsonl
+      fields: {id: record_id, input: text, token_class: token_class}
+      groups: {token_class: token_class}
+      tokenization: {special_tokens: none, padding: none, overflow: {mode: error}}
+  runtime: {seed: 1, device: auto, dtype: float16, default_batch_size: 1, num_workers: 0, deterministic: true, cache_dir: ../.mi_cache, output_dir: ../runs/systematic-outliers}
+
+steps:
+  - id: score_layer_output_outliers
+    operator: score_activation_outliers
+    inputs: {data: $env.data.analysis_prompts}
+    params: {component: layer.output, layers: all, relative_baseline: mean, relative_multiplier: 1000.0, absolute_threshold: 1.0e-12, top_k: 3, max_outliers_per_record_layer: 64}
+
+  - id: score_down_input_outliers
+    operator: score_activation_outliers
+    inputs: {data: $env.data.analysis_prompts}
+    params: {component: mlp.post_activation, layers: all, relative_baseline: mean, relative_multiplier: 1000.0, absolute_threshold: 1.0e-12, top_k: 3, max_outliers_per_record_layer: 64}
+
+  - id: score_down_projection_weight_entries
+    operator: score_weight_outliers
+    params: {parameter: mlp.output_projection, layers: all, statistic: entry_absolute, axis: output, threshold_multiplier: 1000.0, denominator_epsilon: 0.0, top_k_per_layer: 3, max_outliers_per_layer: 64}
+
+  - id: capture_attention_probabilities
+    operator: capture_attention_maps
+    inputs: {data: $env.data.analysis_prompts}
+    params: {layers: [0, 1, 2, 27, 30, 31], quantity: probabilities, head_reduction: none}
+
+  - id: score_attention_keys_paper
+    operator: score_attention_outliers
+    inputs: {maps: $steps.capture_attention_probabilities.maps}
+    params: {query_reduction: sum, head_aggregation: mean_before_scoring, threshold_rule: mean_multiplier, key_baseline: mean, threshold_multiplier: 1000.0, comparison: gt, top_k_keys: 2}
+
+outputs:
+  - $steps.score_layer_output_outliers.outliers
+  - $steps.score_down_input_outliers.outliers
+  - $steps.score_down_projection_weight_entries.outliers
+  - $steps.score_attention_keys_paper.outliers

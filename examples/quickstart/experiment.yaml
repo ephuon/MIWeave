@@ -1,0 +1,47 @@
+schema_version: mi.core/v1
+experiment:
+  name: quickstart
+  description: Capture activations, fit a small probe, and report information scores
+environment:
+  model:
+    backend: toy
+    source: toy
+    revision: builtin-v1
+  tokenizer:
+    source: inherit
+  data:
+    prompts:
+      source: ./data/prompts.jsonl
+      loader: jsonl
+      fields: {id: id, input: prompt, label: label}
+      groups: {task_id: task}
+  runtime:
+    seed: 7
+    device: cpu
+    dtype: float32
+    cache_dir: ./.mi_cache
+    output_dir: ./runs
+steps:
+  - id: capture
+    operator: capture_activations
+    inputs: {data: $env.data.prompts}
+    params:
+      components: [layer.output]
+      layers: [0]
+      tokens: {position: last}
+  - id: probe
+    operator: train_probe
+    inputs: {activations: $steps.capture.activations}
+    params:
+      probe: linear
+      group_by: task_id
+      label_field: label
+      controls: [zero_input]
+      learning_rate: 0.05
+      epochs: 100
+  - id: information
+    operator: compute_v_information
+    inputs: {predictions: $steps.probe.predictions}
+    params: {probability_offset: 0.01}
+outputs:
+  - $steps.information.metrics
