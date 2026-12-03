@@ -42,7 +42,10 @@ def preflight(
     if issues or _PHASE_ORDER[through] <= _PHASE_ORDER[ValidationPhase.RESOLVE]:
         return PreflightResult(issues, resolved=resolved)
 
-    issues = capability_validate(config, registry, config_path=config_path)
+    resolved_value = dict(resolved)
+    resolved_value.pop("_resolved_paths", None)
+    resolved_config = ExperimentConfig.model_validate(resolved_value, strict=True)
+    issues = capability_validate(resolved_config, registry, config_path=config_path)
     if issues or _PHASE_ORDER[through] <= _PHASE_ORDER[ValidationPhase.CAPABILITY]:
         return PreflightResult(issues, resolved=resolved)
 
@@ -50,9 +53,6 @@ def preflight(
     if issues or _PHASE_ORDER[through] <= _PHASE_ORDER[ValidationPhase.DATASET]:
         return PreflightResult(issues, resolved=resolved, datasets=datasets)
 
-    resolved_value = dict(resolved)
-    resolved_value.pop("_resolved_paths", None)
-    resolved_config = ExperimentConfig.model_validate(resolved_value, strict=True)
     issues, model_runtime, model_runtimes = runtime_validate(
         resolved_config,
         datasets,

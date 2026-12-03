@@ -12,6 +12,7 @@ New users should first complete [installation](../README.md#installation) and [t
 | Look up YAML fields, references, and defaults | [YAML configuration](core_ir.md) |
 | Prepare models, data, or external assets | [Resource preparation](resources.md) |
 | Look up device or single-node multi-device settings | [Devices and Multi-GPU](devices.md) |
+| Inspect token activations and attention in a browser | [Model inspection WebUI](webui.md) |
 | Look up paths, token coordinates, result formats, caches, or errors | [Execution, results, and troubleshooting](execution.md) |
 | Migrate existing configurations or old parameters | [Versions and compatibility](compatibility.md) |
 | Modify code and contribute | [Contributing](../CONTRIBUTING.md) |

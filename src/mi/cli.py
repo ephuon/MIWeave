@@ -6,6 +6,8 @@ import os
 from collections.abc import Sequence
 from pathlib import Path
 
+from transformers.utils import logging as transformers_logging
+
 from mi.core.errors import MIError, ValidationIssue, ValidationPhase
 from mi.core.executor import execute
 from mi.core.paths import resolve_config_paths
@@ -35,11 +37,30 @@ def build_parser() -> argparse.ArgumentParser:
     inspect.add_argument("--resolved", action="store_true")
     run = subparsers.add_parser("run")
     run.add_argument("config", type=Path)
+    webui = subparsers.add_parser("webui", help="inspect a recorded base model locally")
+    webui.add_argument("--manifest", type=Path)
+    webui.add_argument("--host", default="127.0.0.1")
+    webui.add_argument("--port", type=int, default=7860)
+    webui.add_argument("--device", help="override the recorded observation device")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    transformers_logging.set_verbosity_error()
+    if args.command == "webui":
+        try:
+            from mi.webui.app import launch
+        except ModuleNotFoundError as error:
+            if error.name not in {"dash", "plotly", "plotly.graph_objects"}:
+                raise
+            print('WebUI requires optional dependencies: python -m pip install "miweave[webui]"')
+            return 2
+        if not 1 <= args.port <= 65535:
+            print("WebUI port must be between 1 and 65535")
+            return 2
+        launch(manifest=args.manifest, host=args.host, port=args.port, device=args.device)
+        return 0
     config, issues = load_config(args.config)
     if issues:
         _print_issues(issues)

@@ -56,3 +56,6 @@ id_ed25519
 credentials.json
 /.agents/
 /.codex/
+
+# Local presentation demo, including models, data, and experiment outputs.
+/demo/

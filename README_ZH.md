@@ -339,6 +339,8 @@ environment:
 
 ## 文档导航
 
+可通过可选的英文 [WebUI](docs/webui_ZH.md) 查看 token 激活和注意力。
+
 可以浏览[文档索引](docs/README_ZH.md)，或按任务选择对应说明：
 
 | 任务 | 文档 |

@@ -46,13 +46,18 @@ def main(directory: Path) -> None:
         entry_points = next(name for name in names if name.endswith(".dist-info/entry_points.txt"))
         assert b"mi = mi.cli:main" in archive.read(entry_points)
         assert "mi/__init__.py" in names
+        for asset in ("inspector.js", "inspector.css"):
+            assert f"mi/webui/assets/{asset}" in names
         assert not any(name.startswith((".l3-submissions/", "outputs/", "runs/")) for name in names)
     with tarfile.open(sdists[0]) as archive:
         prefix = archive.getnames()[0].split("/", maxsplit=1)[0]
         metadata_file = archive.extractfile(f"{prefix}/PKG-INFO")
         assert metadata_file is not None
         check_metadata(metadata_file.read())
-        for name in ("README.md", "LICENSE", "pyproject.toml", "src/mi/__init__.py"):
+        for name in (
+            "README.md", "LICENSE", "pyproject.toml", "src/mi/__init__.py",
+            "src/mi/webui/assets/inspector.js", "src/mi/webui/assets/inspector.css",
+        ):
             assert archive.getmember(f"{prefix}/{name}").isfile()
     print("Wheel and sdist metadata, README, MIT license, and CLI entry point are valid.")
 

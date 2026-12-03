@@ -379,6 +379,8 @@ for complete settings and execution boundaries.
 
 ## Documentation
 
+Inspect token activations and attention with the optional English [WebUI](docs/webui.md).
+
 Browse the [documentation index](docs/README.md)
 or choose the guide that matches your task:
 

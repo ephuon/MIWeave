@@ -32,6 +32,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+webui = ["dash>=3.3,<4", "plotly>=6,<7"]
 resources = ["pyarrow>=14,<26"]
 yaml-locations = ["ruamel.yaml>=0.18,<0.19"]
 dev = [
@@ -82,3 +83,10 @@ packages = ["mi"]
 warn_unused_ignores = true
 check_untyped_defs = true
 no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["dash", "dash.*", "plotly", "plotly.*"]
+ignore_missing_imports = true
+
+[tool.setuptools.package-data]
+"mi.webui" = ["assets/*.js", "assets/*.css"]

@@ -12,6 +12,7 @@
 | 查 YAML 字段、引用和默认值 | [YAML 配置](core_ir_ZH.md) |
 | 准备模型、数据或外部资产 | [资源准备](resources_ZH.md) |
 | 查设备或单机多卡设置 | [设备与多卡](devices_ZH.md) |
+| 在浏览器查看 token 激活与注意力 | [模型内部观测界面](webui_ZH.md) |
 | 查路径、token 坐标、结果格式、缓存或报错 | [执行、结果与排错](execution_ZH.md) |
 | 迁移已有配置或旧参数 | [版本与兼容性](compatibility_ZH.md) |
 | 修改代码并提交贡献 | [贡献指南](../CONTRIBUTING_ZH.md) |
