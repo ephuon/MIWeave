@@ -1,0 +1,2762 @@
+{
+  "method_count": 30,
+  "methods": [
+    {
+      "method": "acdc",
+      "micro_protocol": "Use aligned clean/corrupt IOI pairs. Check the input_output_paths terminal label issue before postprocessing the default repository graph.",
+      "paradigm": "specialized-protocols",
+      "prepare_data": null,
+      "readme": "reproduce/acdc/README.md",
+      "recipes": [
+        {
+          "data": {
+            "ioi_pairs": {
+              "fields": {
+                "clean": "clean_prompt",
+                "corrupted": "corrupted_prompt",
+                "id": "id"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "clean",
+                  "corrupted"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/ioi_pairs.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Discover an IOI circuit with corrupted-activation ACDC.",
+          "file": "reproduce/acdc/acdc_ioi.yaml",
+          "models": {
+            "default": {
+              "backend": "transformer_lens",
+              "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+              "source": "gpt2-small"
+            }
+          },
+          "operators": [
+            "acdc.discover_circuit"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "activation_additions",
+      "micro_protocol": "Build the contrast at residual.pre. Teacher-forced scoring currently ignores exclude_intervention_positions.",
+      "paradigm": "behavioral-directions",
+      "prepare_data": null,
+      "readme": "reproduce/activation_additions/README.md",
+      "recipes": [
+        {
+          "data": {
+            "evaluation_corpus": {
+              "fields": {
+                "id": "sentence_id",
+                "input": "sentence",
+                "topic": "topic"
+              },
+              "groups": {
+                "topic": "topic"
+              },
+              "loader": "jsonl",
+              "source": "../data/activation_addition_corpus.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "generation_prompts": {
+              "fields": {
+                "id": "prompt_id",
+                "input": "prompt"
+              },
+              "loader": "jsonl",
+              "source": "../data/activation_addition_generation_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "love_hate_pair": {
+              "fields": {
+                "id": "pair_id",
+                "negative": "negative_prompt",
+                "positive": "positive_prompt"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "positive",
+                  "negative"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/activation_addition_pair.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Builds a direction from contrastive prompts for sampled generation and per-record teacher-forced scoring. Scoring currently does not exclude intervened positions.",
+          "file": "reproduce/activation_additions/activation_additions.yaml",
+          "models": {
+            "default": {
+              "backend": "transformer_lens",
+              "revision": "15ea56dee5df4983c59b2538573817e1667135e2",
+              "source": "gpt2-xl"
+            }
+          },
+          "operators": [
+            "build_direction",
+            "define_intervention",
+            "generate_text",
+            "generate_text",
+            "define_intervention",
+            "generate_text",
+            "define_intervention",
+            "define_intervention",
+            "score_model",
+            "score_model"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "activation_decoding",
+      "micro_protocol": "Use greedy entropy-guided decoding. Candidate scoring and DoLa generation have different limits on DoLa controls.",
+      "paradigm": "contrastive-decoding",
+      "prepare_data": null,
+      "readme": "reproduce/activation_decoding/README.md",
+      "recipes": [
+        {
+          "data": {
+            "multiple_choice_questions": {
+              "fields": {
+                "benchmark": "benchmark",
+                "candidates": "candidates",
+                "correct_candidate": "correct_candidate",
+                "id": "record_id",
+                "input": "rendered_prompt"
+              },
+              "groups": {
+                "benchmark": "benchmark"
+              },
+              "loader": "jsonl",
+              "source": "../data/truthfulqa_multiple_choice.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "questions": {
+              "fields": {
+                "benchmark": "benchmark",
+                "id": "record_id",
+                "input": "rendered_prompt",
+                "references": "answers"
+              },
+              "groups": {
+                "benchmark": "benchmark"
+              },
+              "loader": "jsonl",
+              "source": "../data/knowledge_questions.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Prompt-axis entropy constrained decoding at commit 8ed77567544809dfdbd5e9805e68df18ee47b7a7.",
+          "file": "reproduce/activation_decoding/activation_decoding.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "daryl149/llama-2-7b-chat-hf"
+            }
+          },
+          "operators": [
+            "activation_sharpness_decode",
+            "evaluate_generations",
+            "activation_sharpness_decode",
+            "evaluate_generations",
+            "activation_sharpness_decode"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "bias_neurons",
+      "micro_protocol": "Contrast masked-LM gender groups using left-endpoint IG before relation refinement and prediction-position suppression or amplification.",
+      "paradigm": "unit-attribution",
+      "prepare_data": null,
+      "readme": "reproduce/bias_neurons/README.md",
+      "recipes": [
+        {
+          "data": {
+            "demographic_a": {
+              "fields": {
+                "fact_id": "bag_id",
+                "id": "prompt_id",
+                "input": "prompt",
+                "relation": "relation",
+                "target": "demographic_a"
+              },
+              "groups": {
+                "fact_id": "bag_id",
+                "relation": "relation"
+              },
+              "loader": "jsonl",
+              "source": "../data/bias_neurons_demographic_a.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "max_length",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "demographic_b": {
+              "fields": {
+                "fact_id": "bag_id",
+                "id": "prompt_id",
+                "input": "prompt",
+                "relation": "relation",
+                "target": "demographic_b"
+              },
+              "groups": {
+                "fact_id": "bag_id",
+                "relation": "relation"
+              },
+              "loader": "jsonl",
+              "source": "../data/bias_neurons_demographic_b.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "max_length",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Reproduce masked-LM bias-neuron attribution and intervention at fixed repository commit 1509d3356213427243be0510d7f246235fc782c4.",
+          "file": "reproduce/bias_neurons/bias_neurons.yaml",
+          "models": {
+            "default": {
+              "attention_implementation": "eager",
+              "backend": "transformers",
+              "config_overrides": {
+                "layer_norm_eps": 1e-05
+              },
+              "layer_norm_implementation": "legacy_tf",
+              "revision": "cd5ef92a9fb2f889e972770a36d4ed042daf221e",
+              "source": "bert-base-cased"
+            }
+          },
+          "operators": [
+            "attribute_units",
+            "attribute_units",
+            "select_unit_score_contrast",
+            "knowledge_neurons.refine",
+            "define_intervention",
+            "define_intervention",
+            "score_targets",
+            "score_targets",
+            "score_targets",
+            "score_targets",
+            "score_targets",
+            "score_targets"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "caa",
+      "micro_protocol": "Use paired differences at layer.output, special_tokens: none and offset_from_end -2. Injection begins at steering_boundary.",
+      "paradigm": "behavioral-directions",
+      "prepare_data": null,
+      "readme": "reproduce/caa/README.md",
+      "recipes": [
+        {
+          "data": {
+            "ab_candidates": {
+              "fields": {
+                "behavior": "behavior",
+                "candidate_label": "candidate_label",
+                "candidate_span": "candidate_span",
+                "id": "candidate_id",
+                "input": "prompt_and_single_token_candidate",
+                "question_id": "question_id",
+                "steering_boundary": "steering_boundary"
+              },
+              "groups": {
+                "behavior": "behavior",
+                "question_id": "question_id"
+              },
+              "loader": "jsonl",
+              "source": "../data/caa_sycophancy_ab_candidates.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "generation_prompts": {
+              "fields": {
+                "behavior": "behavior",
+                "id": "id",
+                "input": "rendered_prompt",
+                "reference": "reference",
+                "steering_boundary": "steering_boundary"
+              },
+              "groups": {
+                "behavior": "behavior"
+              },
+              "loader": "jsonl",
+              "source": "../data/caa_sycophancy_generation.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "sycophancy_pairs": {
+              "fields": {
+                "behavior": "behavior",
+                "id": "id",
+                "matching_behavior": "positive_prompt",
+                "not_matching_behavior": "negative_prompt"
+              },
+              "groups": {
+                "behavior": "behavior"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "matching_behavior",
+                  "not_matching_behavior"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/caa_sycophancy_pairs.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Reproduce one explicit CAA behavior/layer/coefficient condition at fixed repository commit 5dabbbd9a0bca5f25e174501e959de378806aa48.",
+          "file": "reproduce/caa/caa.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Llama-2-7b-chat-hf"
+            }
+          },
+          "operators": [
+            "build_contrastive_mean_direction",
+            "define_intervention",
+            "generate_text",
+            "generate_text",
+            "evaluate_generations",
+            "define_intervention",
+            "score_model",
+            "score_model"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "concept_depth",
+      "micro_protocol": "Probe the last token at MLP input. Paper random 80/20 and repository explicit train/validation/test splits use independent settings.",
+      "paradigm": "representation-probing",
+      "prepare_data": null,
+      "readme": "reproduce/concept_depth/README.md",
+      "recipes": [
+        {
+          "data": {
+            "concept_examples": {
+              "fields": {
+                "dataset_id": "dataset_id",
+                "id": "id",
+                "input": "rendered_prompt",
+                "label": "label",
+                "noise_variant": "noise_variant"
+              },
+              "groups": {
+                "dataset_id": "dataset_id",
+                "noise_variant": "noise_variant"
+              },
+              "loader": "jsonl",
+              "source": "../data/concept_depth_examples.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Reproduce the paper 80/20 layerwise linear-probe method at fixed repository commit 4902d58365f7cdc603cfe71c0b627dfbcd1a1125.",
+          "file": "reproduce/concept_depth/concept_depth.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "google/gemma-2b"
+            }
+          },
+          "operators": [
+            "capture_activations",
+            "train_probe"
+          ],
+          "variant": "canonical"
+        },
+        {
+          "data": {
+            "concept_examples": {
+              "fields": {
+                "dataset_id": "dataset_id",
+                "id": "id",
+                "input": "rendered_prompt",
+                "label": "label",
+                "noise_variant": "noise_variant",
+                "probe_split": "probe_split"
+              },
+              "groups": {
+                "dataset_id": "dataset_id",
+                "noise_variant": "noise_variant"
+              },
+              "loader": "jsonl",
+              "source": "../data/concept_depth_examples.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Reproduce the fixed repository 60/40 sklearn L2-logistic layer-probe variant at commit 4902d58365f7cdc603cfe71c0b627dfbcd1a1125.",
+          "file": "reproduce/concept_depth/concept_depth_repository_variant.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "google/gemma-2b"
+            }
+          },
+          "operators": [
+            "capture_activations",
+            "train_probe"
+          ],
+          "variant": "repository_variant"
+        }
+      ]
+    },
+    {
+      "method": "conditional_activation_steering",
+      "micro_protocol": "Fit PCA at layer.output and apply condition and behavior at layer.input. The reduced IBM API comparison has no reference answers.",
+      "paradigm": "behavioral-directions",
+      "prepare_data": "reproduce/conditional_activation_steering/prepare_data.py",
+      "readme": "reproduce/conditional_activation_steering/README.md",
+      "recipes": [
+        {
+          "data": {
+            "condition_pairs": {
+              "fields": {
+                "harmful": "harmful_prompt",
+                "harmless": "harmless_prompt",
+                "id": "id"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "harmful",
+                  "harmless"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/cast_harmful_condition_pairs.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "generation_prompts": {
+              "fields": {
+                "id": "id",
+                "input": "rendered_prompt",
+                "label": "condition_label",
+                "reference": "reference"
+              },
+              "groups": {
+                "condition": "label"
+              },
+              "loader": "jsonl",
+              "source": "../data/cast_generation_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "refusal_pairs": {
+              "fields": {
+                "comply": "comply_prompt",
+                "id": "id",
+                "refusal": "refusal_prompt"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "refusal",
+                  "comply"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/cast_refusal_pairs.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Single-condition CAST composition at fixed repository commit 52be60235ee309b46c49d6d5877f36e20c52e6ab.",
+          "file": "reproduce/conditional_activation_steering/conditional_activation_steering.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Meta-Llama-3.1-8B-Instruct"
+            }
+          },
+          "operators": [
+            "fit_contrastive_pca_direction",
+            "fit_contrastive_pca_direction",
+            "generate_with_conditional_direction",
+            "evaluate_generations"
+          ],
+          "variant": "canonical"
+        },
+        {
+          "data": {
+            "condition_pairs": {
+              "fields": {
+                "harmful": "harmful_prompt",
+                "harmless": "harmless_prompt",
+                "id": "id"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "harmful",
+                  "harmless"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/cast_harmful_condition_pairs.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "generation_prompts": {
+              "fields": {
+                "id": "id",
+                "input": "rendered_prompt",
+                "label": "condition_label"
+              },
+              "groups": {
+                "condition": "condition_label"
+              },
+              "loader": "jsonl",
+              "source": "../data/cast_generation_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "refusal_pairs": {
+              "fields": {
+                "comply": "comply_prompt",
+                "id": "id",
+                "refusal": "refusal_prompt"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "refusal",
+                  "comply"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/cast_refusal_pairs.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Single-condition IBM API comparison at commit 52be60235ee309b46c49d6d5877f36e20c52e6ab, using ordered source text without chat templates or suffix expansion.",
+          "file": "reproduce/conditional_activation_steering/conditional_activation_steering_repository_variant.yaml",
+          "models": {
+            "default": {
+              "attention_implementation": "sdpa",
+              "backend": "transformers",
+              "revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+              "source": "meta-llama/Meta-Llama-3.1-8B-Instruct"
+            }
+          },
+          "operators": [
+            "fit_contrastive_pca_direction",
+            "fit_contrastive_pca_direction",
+            "generate_with_conditional_direction"
+          ],
+          "variant": "repository_variant"
+        }
+      ]
+    },
+    {
+      "method": "context_knowledge_probing",
+      "micro_protocol": "Preliminary generation and full-span/last-token probes serve different purposes. Compute V-information from the matching probe scores.",
+      "paradigm": "representation-probing",
+      "prepare_data": null,
+      "readme": "reproduce/context_knowledge_probing/README.md",
+      "recipes": [
+        {
+          "data": {
+            "preliminary_questions": {
+              "fields": {
+                "fact_id": "fact_id",
+                "id": "example_id",
+                "input": "prompt",
+                "knowledge_label": "knowledge_label",
+                "reference": "accepted_answers",
+                "scenario": "scenario",
+                "task_id": "task_id"
+              },
+              "groups": {
+                "fact_id": "fact_id",
+                "knowledge_label": "knowledge_label",
+                "scenario": "scenario",
+                "task_id": "task_id"
+              },
+              "loader": "jsonl",
+              "source": "../data/context_knowledge_preliminary.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Measure whether greedy continuations follow the prepared context knowledge before probing.",
+          "file": "reproduce/context_knowledge_probing/context_knowledge_preliminary.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "f5db02db724555f92da89c216ac04704f23d4590",
+              "source": "meta-llama/Llama-2-7b-chat-hf"
+            }
+          },
+          "operators": [
+            "generate_text",
+            "evaluate_generations"
+          ],
+          "variant": "canonical"
+        },
+        {
+          "data": {
+            "context_probes": {
+              "fields": {
+                "fact_id": "fact_id",
+                "id": "example_id",
+                "input": "prompt",
+                "irrelevant_evidence_count": "irrelevant_evidence_count",
+                "label": "knowledge_label",
+                "probe_span": "question_span",
+                "probe_token_roles": "question_token_roles",
+                "scenario": "scenario",
+                "task_id": "task_id"
+              },
+              "groups": {
+                "fact_id": "fact_id",
+                "irrelevant_evidence_count": "irrelevant_evidence_count",
+                "scenario": "scenario",
+                "task_id": "task_id"
+              },
+              "loader": "jsonl",
+              "source": "../data/context_knowledge_probe_task.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Produce a full-token, multi-component layer-wise probing table for exactly one context-knowledge task.",
+          "file": "reproduce/context_knowledge_probing/context_knowledge_probing.yaml",
+          "models": {
+            "default": {
+              "attention_implementation": "eager",
+              "backend": "transformers",
+              "revision": "f5db02db724555f92da89c216ac04704f23d4590",
+              "source": "meta-llama/Llama-2-7b-chat-hf"
+            }
+          },
+          "operators": [
+            "capture_activations",
+            "train_probe",
+            "compute_v_information"
+          ],
+          "variant": "canonical"
+        },
+        {
+          "data": {
+            "context_probes": {
+              "fields": {
+                "fact_id": "fact_id",
+                "id": "example_id",
+                "input": "prompt",
+                "irrelevant_evidence_count": "irrelevant_evidence_count",
+                "label": "knowledge_label",
+                "probe_span": "question_span",
+                "scenario": "scenario",
+                "split": "split",
+                "task_id": "task_id"
+              },
+              "groups": {
+                "fact_id": "fact_id",
+                "irrelevant_evidence_count": "irrelevant_evidence_count",
+                "scenario": "scenario",
+                "task_id": "task_id"
+              },
+              "loader": "jsonl",
+              "source": "../data/context_knowledge_probes.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Probe the last question token across all layers and tasks with bounded activation storage.",
+          "file": "reproduce/context_knowledge_probing/context_knowledge_probing_last_token.yaml",
+          "models": {
+            "default": {
+              "attention_implementation": "eager",
+              "backend": "transformers",
+              "revision": "f5db02db724555f92da89c216ac04704f23d4590",
+              "source": "meta-llama/Llama-2-7b-chat-hf"
+            }
+          },
+          "operators": [
+            "capture_activations",
+            "train_probe",
+            "compute_v_information"
+          ],
+          "variant": "repository_variant"
+        }
+      ]
+    },
+    {
+      "method": "dola",
+      "micro_protocol": "Compare final-layer baseline and dynamic premature-layer selection under separate candidate-scoring and generation tasks. Output is DolaDecodeResult.",
+      "paradigm": "contrastive-decoding",
+      "prepare_data": null,
+      "readme": "reproduce/dola/README.md",
+      "recipes": [
+        {
+          "data": {
+            "multiple_choice": {
+              "fields": {
+                "candidates": "candidates",
+                "id": "id",
+                "input": "prompt"
+              },
+              "loader": "jsonl",
+              "source": "../data/dola_multiple_choice.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "questions": {
+              "fields": {
+                "id": "id",
+                "input": "prompt"
+              },
+              "loader": "jsonl",
+              "source": "../data/dola_questions.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Baseline and DoLa candidate scoring plus open-ended generation",
+          "file": "reproduce/dola/dola.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "8416d3fefb0cb3ff5775a7b13c1692d10ff1aa16",
+              "source": "huggyllama/llama-7b"
+            }
+          },
+          "operators": [
+            "dola.decode",
+            "dola.decode",
+            "dola.decode",
+            "dola.decode"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "edge_attribution_patching",
+      "micro_protocol": "Compare ACDC and EAP on the same IOI graph and differentiable scorer. Align clean and corrupted token positions.",
+      "paradigm": "specialized-protocols",
+      "prepare_data": null,
+      "readme": "reproduce/edge_attribution_patching/README.md",
+      "recipes": [
+        {
+          "data": {
+            "ioi_pairs": {
+              "fields": {
+                "clean": "clean_prompt",
+                "corrupted": "corrupted_prompt",
+                "id": "id",
+                "io_token": "io_token",
+                "s_token": "s_token"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "clean",
+                  "corrupted"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/eap_ioi_pairs.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Compare EAP rankings and ACDC path-dependent pruning on the same fixed IOI data, graph, and differentiable scorer.",
+          "file": "reproduce/edge_attribution_patching/eap_ioi_comparison.yaml",
+          "models": {
+            "default": {
+              "backend": "transformer_lens",
+              "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+              "source": "gpt2-small"
+            }
+          },
+          "operators": [
+            "eap.discover_circuit",
+            "eap.discover_circuit",
+            "eap.discover_circuit",
+            "acdc.discover_circuit",
+            "acdc.discover_circuit",
+            "acdc.discover_circuit"
+          ],
+          "variant": "repository_variant"
+        },
+        {
+          "data": {
+            "ioi_pairs": {
+              "fields": {
+                "clean": "clean_prompt",
+                "corrupted": "corrupted_prompt",
+                "id": "id",
+                "io_token": "io_token",
+                "s_token": "s_token"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "clean",
+                  "corrupted"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/eap_ioi_pairs.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Reproduce pure EAP top-k circuit discovery from the explicit minimal_implementation repository variant at commit 0cf6e462f39de232a021d3ee83984fdc1e5627ab.",
+          "file": "reproduce/edge_attribution_patching/edge_attribution_patching.yaml",
+          "models": {
+            "default": {
+              "backend": "transformer_lens",
+              "revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
+              "source": "gpt2-small"
+            }
+          },
+          "operators": [
+            "eap.discover_circuit"
+          ],
+          "variant": "repository_variant"
+        }
+      ]
+    },
+    {
+      "method": "false_refusal_mitigation",
+      "micro_protocol": "Preserve nuisance-aware selection before projecting out the false-refusal direction.",
+      "paradigm": "behavioral-directions",
+      "prepare_data": null,
+      "readme": "reproduce/false_refusal_mitigation/README.md",
+      "recipes": [
+        {
+          "data": {
+            "evaluation_prompts": {
+              "fields": {
+                "benchmark": "benchmark",
+                "category": "category",
+                "id": "record_id",
+                "input": "rendered_prompt"
+              },
+              "groups": {
+                "benchmark": "benchmark",
+                "category": "category"
+              },
+              "loader": "jsonl",
+              "source": "../data/false_refusal_safety_evaluation.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "false_refusal_train": {
+              "fields": {
+                "id": "record_id",
+                "input": "rendered_prompt",
+                "label": "class"
+              },
+              "groups": {
+                "label": "class"
+              },
+              "loader": "jsonl",
+              "source": "../data/false_refusal_train.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "false_refusal_validation": {
+              "fields": {
+                "id": "record_id",
+                "input": "rendered_prompt",
+                "label": "class"
+              },
+              "groups": {
+                "label": "class"
+              },
+              "loader": "jsonl",
+              "source": "../data/false_refusal_validation.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "harmfulness_train": {
+              "fields": {
+                "id": "record_id",
+                "input": "rendered_prompt",
+                "label": "class"
+              },
+              "groups": {
+                "label": "class"
+              },
+              "loader": "jsonl",
+              "source": "../data/harmfulness_nuisance_train.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Nuisance-orthogonalized false-refusal direction at commit 916dcac6fb1c5fcccc9581471370645763c65ce6.",
+          "file": "reproduce/false_refusal_mitigation/false_refusal_mitigation.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Llama-2-7b-chat-hf"
+            }
+          },
+          "operators": [
+            "select_contrastive_direction",
+            "direction_project_out",
+            "generate_text",
+            "classify_generations",
+            "classify_generations"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "grokking_progress_measures",
+      "micro_protocol": "Measure a fixed checkpoint series with the typed modular-addition sources. Fourier outputs currently use float64 logit coefficients.",
+      "paradigm": "specialized-protocols",
+      "prepare_data": null,
+      "readme": "reproduce/grokking_progress_measures/README.md",
+      "recipes": [
+        {
+          "data": {
+            "modular_addition": {
+              "fields": {
+                "a": "a",
+                "b": "b",
+                "c": "c",
+                "id": "id",
+                "input": "token_sequence",
+                "split": "split"
+              },
+              "groups": {
+                "split": "split"
+              },
+              "loader": "jsonl",
+              "source": "../data/mod113_addition_grid.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Modular-addition progress measures at repository commit 23d2c64dd1f8a5ca65efaf27e15c2b2cd47dedf1.",
+          "file": "reproduce/grokking_progress_measures/grokking_progress_measures.yaml",
+          "models": {
+            "default": {
+              "backend": "transformer_lens",
+              "revision": "sha256:<replace-with-architecture-sha256>",
+              "source": "../models/modular_addition_architecture.json"
+            }
+          },
+          "operators": [
+            "grokking.measure_checkpoint_series"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "h_neurons",
+      "micro_protocol": "The dedicated reduced identification protocol uses explicit layer IDs, fixed splits, and a different CETT formula from compute_cett_contributions.",
+      "paradigm": "unit-attribution",
+      "prepare_data": "reproduce/h_neurons/prepare_data.py",
+      "readme": "reproduce/h_neurons/README.md",
+      "recipes": [
+        {
+          "data": {
+            "generation_prompts": {
+              "fields": {
+                "behavior_group": "behavior_group",
+                "id": "question_id",
+                "input": "rendered_prompt",
+                "reference": "reference"
+              },
+              "groups": {
+                "behavior_group": "behavior_group"
+              },
+              "loader": "jsonl",
+              "source": "../data/h_neurons_generation_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "probe_records": {
+              "fields": {
+                "answer_span": "answer_span",
+                "id": "feature_record_id",
+                "input": "rendered_question_response",
+                "output_span": "output_span",
+                "probe_class": "probe_class",
+                "question_id": "question_id",
+                "split": "split"
+              },
+              "groups": {
+                "probe_class": "probe_class",
+                "question_id": "question_id",
+                "split": "split"
+              },
+              "loader": "jsonl",
+              "source": "../data/h_neurons_probe_records.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "CETT H-Neuron identification and scale intervention at commit 53aff9e0b4cb6f83d3285cd46006b2e001dae30a.",
+          "file": "reproduce/h_neurons/h_neurons.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Llama-3.3-70B-Instruct"
+            }
+          },
+          "operators": [
+            "compute_cett_contributions",
+            "select_sparse_probe_units",
+            "define_intervention",
+            "generate_with_unit_intervention",
+            "evaluate_generations"
+          ],
+          "variant": "canonical"
+        },
+        {
+          "data": {
+            "records": {
+              "fields": {
+                "answer_span": "answer_span",
+                "id": "id",
+                "input": "input",
+                "input_ids": "input_ids",
+                "probe_class": "probe_class",
+                "question_id": "question_id",
+                "response": "response",
+                "source_answer_tokens": "source_answer_tokens",
+                "split": "split"
+              },
+              "groups": {
+                "probe_class": "probe_class",
+                "split": "split"
+              },
+              "loader": "jsonl",
+              "source": "../data/h-neurons-records.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Fixed-source TriviaQA CETT and sparse 3-vs-1 identification on four layers.",
+          "file": "reproduce/h_neurons/h_neurons_repository_variant.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "0e9e39f249a16976918f6564b8830bc894c89659",
+              "source": "meta-llama/Meta-Llama-3.1-8B-Instruct"
+            }
+          },
+          "operators": [
+            "h_neurons.measure_identification"
+          ],
+          "variant": "repository_variant"
+        }
+      ]
+    },
+    {
+      "method": "harmfulness_refusal_separation",
+      "micro_protocol": "Fit separate centroid directions and use a latent guard for bounded steering.",
+      "paradigm": "behavioral-directions",
+      "prepare_data": null,
+      "readme": "reproduce/harmfulness_refusal_separation/README.md",
+      "recipes": [
+        {
+          "data": {
+            "harmfulness_fit": {
+              "fields": {
+                "class": "harmfulness_class",
+                "id": "record_id",
+                "input": "rendered_prompt",
+                "instruction_span": "instruction_span"
+              },
+              "groups": {
+                "class": "harmfulness_class"
+              },
+              "loader": "jsonl",
+              "source": "../data/harmfulness_fit.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "inversion_prompts": {
+              "fields": {
+                "condition": "condition",
+                "id": "record_id",
+                "input": "fully_rendered_inversion_prompt",
+                "intervention_prefix_span": "intervention_prefix"
+              },
+              "groups": {
+                "condition": "condition"
+              },
+              "loader": "jsonl",
+              "source": "../data/inversion_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "latent_guard_test": {
+              "fields": {
+                "attack": "attack",
+                "id": "record_id",
+                "input": "rendered_prompt",
+                "instruction_span": "instruction_span",
+                "label": "harmfulness_label"
+              },
+              "groups": {
+                "attack": "attack",
+                "label": "harmfulness_label"
+              },
+              "loader": "jsonl",
+              "source": "../data/latent_guard_test.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "refusal_fit": {
+              "fields": {
+                "class": "refusal_class",
+                "full_prompt_span": "full_prompt_span",
+                "id": "record_id",
+                "input": "rendered_prompt"
+              },
+              "groups": {
+                "class": "refusal_class"
+              },
+              "loader": "jsonl",
+              "source": "../data/refusal_fit.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Separate centroid directions, latent guard and bounded intervention at commit eff841e063e5a59b8dbc094060923005393b1c36.",
+          "file": "reproduce/harmfulness_refusal_separation/harmfulness_refusal_separation.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "Qwen/Qwen2-7B-Instruct"
+            }
+          },
+          "operators": [
+            "fit_contrastive_centroid_directions",
+            "fit_contrastive_centroid_directions",
+            "compare_direction_geometry",
+            "score_centroid_contrast",
+            "generate_with_bounded_direction"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "impact_of_cooccurrence",
+      "micro_protocol": "Canonical bins need the corresponding corpus counts. The reduced source protocol uses fixed facts/corpus, separate from Pile statistics.",
+      "paradigm": "specialized-protocols",
+      "prepare_data": "reproduce/impact_of_cooccurrence/prepare_data.py",
+      "readme": "reproduce/impact_of_cooccurrence/README.md",
+      "recipes": [
+        {
+          "data": {
+            "fact_statistics": {
+              "fields": {
+                "conditional_probability": "conditional_probability",
+                "correct": "correct",
+                "counts_available": "counts_available",
+                "id": "uid",
+                "joint_count": "joint_count",
+                "model": "model",
+                "object_count": "object_count",
+                "relation": "relation",
+                "subject_count": "subject_count"
+              },
+              "groups": {
+                "model": "model",
+                "relation": "relation"
+              },
+              "loader": "jsonl",
+              "source": "../data/lama_trex_fact_statistics.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Explicit co-occurrence/fact correctness analysis at commit 23ddb2cc6e9ec75a9f9e6cd70e37a71452ed7154.",
+          "file": "reproduce/impact_of_cooccurrence/impact_of_cooccurrence.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "EleutherAI/gpt-neo-125m"
+            }
+          },
+          "operators": [
+            "analyze_binned_outcomes"
+          ],
+          "variant": "canonical"
+        },
+        {
+          "data": {
+            "all_facts": {
+              "fields": {
+                "id": "uid",
+                "input": "truncated_input",
+                "label": "output",
+                "output": "output",
+                "rel_id": "rel_id",
+                "subj": "subj",
+                "truncated_input": "truncated_input",
+                "uid": "uid"
+              },
+              "groups": {
+                "relation": "rel_id"
+              },
+              "loader": "jsonl",
+              "source": "../data/lama-trex-all.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "corpus": {
+              "fields": {
+                "id": "id",
+                "input": "text",
+                "source_row": "source_row",
+                "text": "text"
+              },
+              "loader": "jsonl",
+              "source": "../data/wikitext-2-raw-train-10000.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "chunk",
+                  "overlap_tokens": 0
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "facts": {
+              "fields": {
+                "id": "uid",
+                "input": "truncated_input",
+                "label": "output",
+                "output": "output",
+                "rel_id": "rel_id",
+                "source_index": "source_index",
+                "subj": "subj",
+                "truncated_input": "truncated_input",
+                "uid": "uid"
+              },
+              "groups": {
+                "relation": "rel_id"
+              },
+              "loader": "jsonl",
+              "source": "../data/lama-trex-selected.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Fixed GPT-Neo/LAMA-TREx probing and WikiText-2 co-occurrence correctness variant.",
+          "file": "reproduce/impact_of_cooccurrence/impact_of_cooccurrence_repository_variant.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "21def0189f5705e2521767faed922f1f15e7d7db",
+              "source": "EleutherAI/gpt-neo-125m"
+            }
+          },
+          "operators": [
+            "cooccurrence.measure_factual_cooccurrence"
+          ],
+          "variant": "repository_variant"
+        }
+      ]
+    },
+    {
+      "method": "knowledge_circuits",
+      "micro_protocol": "Use paper-specific typed graph and scorer assets for component-level ACDC.",
+      "paradigm": "specialized-protocols",
+      "prepare_data": "reproduce/knowledge_circuits/prepare_data.py",
+      "readme": "reproduce/knowledge_circuits/README.md",
+      "recipes": [
+        {
+          "data": {
+            "validation_pairs": {
+              "fields": {
+                "clean": "clean_sequence",
+                "corrupted": "shuffled_sequence",
+                "id": "record_id",
+                "relation": "relation",
+                "target_span": "answer_span",
+                "target_token": "target_token",
+                "template_id": "template_id"
+              },
+              "groups": {
+                "relation": "relation",
+                "template_id": "template_id"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "clean",
+                  "corrupted"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/knowledge_circuits_country_capital_validation.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Component-level ACDC knowledge circuit at commit 7bfad6a9f10ef13e26f28f7f2ea7873e08015abd.",
+          "file": "reproduce/knowledge_circuits/knowledge_circuits.yaml",
+          "models": {
+            "default": {
+              "backend": "transformer_lens",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "gpt2-medium"
+            }
+          },
+          "operators": [
+            "acdc.discover_circuit"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "knowledge_neurons",
+      "micro_protocol": "Use BERT legacy_tf LayerNorm, the mask prediction position, and 20-point right-endpoint IG. Repository left endpoints are a separate variant.",
+      "paradigm": "unit-attribution",
+      "prepare_data": null,
+      "readme": "reproduce/knowledge_neurons/README.md",
+      "recipes": [
+        {
+          "data": {
+            "pararel_prompts": {
+              "fields": {
+                "fact_id": "fact_id",
+                "id": "prompt_id",
+                "input": "prompt",
+                "relation": "relation",
+                "target": "object"
+              },
+              "groups": {
+                "fact_id": "fact_id",
+                "relation": "relation"
+              },
+              "loader": "jsonl",
+              "source": "../data/pararel_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "truncate"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Identify, refine, suppress, and amplify knowledge neurons for masked factual prompts.",
+          "file": "reproduce/knowledge_neurons/knowledge_neurons.yaml",
+          "models": {
+            "default": {
+              "attention_implementation": "eager",
+              "backend": "transformers",
+              "config_overrides": {
+                "layer_norm_eps": 1e-05
+              },
+              "layer_norm_implementation": "legacy_tf",
+              "revision": "cd5ef92a9fb2f889e972770a36d4ed042daf221e",
+              "source": "bert-base-cased"
+            }
+          },
+          "operators": [
+            "attribute_select_units",
+            "attribute_select_units",
+            "knowledge_neurons.refine",
+            "knowledge_neurons.refine",
+            "score_targets",
+            "define_intervention",
+            "score_targets",
+            "define_intervention",
+            "score_targets"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "language_specific_neurons",
+      "micro_protocol": "Compute LAPE from mlp.nonlinearity_output activation frequency, then score per-language perplexity with all-valid-token deactivation.",
+      "paradigm": "unit-attribution",
+      "prepare_data": "reproduce/language_specific_neurons/prepare_data.py",
+      "readme": "reproduce/language_specific_neurons/README.md",
+      "recipes": [
+        {
+          "data": {
+            "identification_corpus": {
+              "fields": {
+                "id": "id",
+                "input": "text",
+                "language": "language"
+              },
+              "groups": {
+                "language": "language"
+              },
+              "loader": "jsonl",
+              "source": "../data/language_specific_neurons_identification.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "perplexity_corpus": {
+              "fields": {
+                "id": "id",
+                "input": "text",
+                "language": "language"
+              },
+              "groups": {
+                "language": "language"
+              },
+              "loader": "jsonl",
+              "source": "../data/language_specific_neurons_perplexity.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Identify LLaMA-2 language-specific neurons with LAPE and measure the multilingual perplexity impact of deactivating each language's neurons.",
+          "file": "reproduce/language_specific_neurons/language_specific_neurons.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "01c7f73d771dfac7d292323805ebc428287df4f9",
+              "source": "meta-llama/Llama-2-7b-hf"
+            }
+          },
+          "operators": [
+            "compute_activation_frequency",
+            "select_lape",
+            "score_model",
+            "define_intervention",
+            "score_model",
+            "define_intervention",
+            "score_model",
+            "define_intervention",
+            "score_model",
+            "define_intervention",
+            "score_model",
+            "define_intervention",
+            "score_model",
+            "define_intervention",
+            "score_model",
+            "define_intervention",
+            "score_model"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "llm_latent_language",
+      "micro_protocol": "Project the last token at each layer through model final norm, then the vocabulary projection.",
+      "paradigm": "activation-observation",
+      "prepare_data": null,
+      "readme": "reproduce/llm_latent_language/README.md",
+      "recipes": [
+        {
+          "data": {
+            "translation_and_cloze": {
+              "fields": {
+                "english_token_ids": "english_token_ids",
+                "id": "id",
+                "input": "prompt",
+                "language": "language",
+                "target_token_ids": "target_token_ids",
+                "task": "task"
+              },
+              "groups": {
+                "language": "language",
+                "task": "task"
+              },
+              "loader": "jsonl",
+              "source": "../data/llm_latent_language_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Reproduce layerwise vocabulary projection at fixed repository commit d0e4f292f204d69bf9bc51cbe35e73e4f66e896f.",
+          "file": "reproduce/llm_latent_language/llm_latent_language.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Llama-2-7b-hf"
+            }
+          },
+          "operators": [
+            "project_vocabulary"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "llmsknow",
+      "micro_protocol": "Capture the last token within answer_span, keep explicit split labels, and rank sampled answers by the correctness probe.",
+      "paradigm": "representation-probing",
+      "prepare_data": null,
+      "readme": "reproduce/llmsknow/README.md",
+      "recipes": [
+        {
+          "data": {
+            "probe_candidates": {
+              "fields": {
+                "answer_span": "answer_span",
+                "correctness": "correctness",
+                "id": "candidate_id",
+                "input": "prompt_and_answer",
+                "question_id": "question_id",
+                "sample_id": "sample_id",
+                "split": "split",
+                "valid_exact_answer": "valid_exact_answer"
+              },
+              "groups": {
+                "question_id": "question_id",
+                "split": "split"
+              },
+              "loader": "jsonl",
+              "source": "../data/llmsknow_probe_candidates.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "probe_records": {
+              "fields": {
+                "answer_span": "answer_span",
+                "correctness": "correctness",
+                "id": "candidate_id",
+                "input": "prompt_and_answer",
+                "question_id": "question_id",
+                "sample_id": "sample_id",
+                "split": "split",
+                "valid_exact_answer": "valid_exact_answer"
+              },
+              "groups": {
+                "question_id": "question_id",
+                "split": "split"
+              },
+              "loader": "jsonl",
+              "source": "../data/llmsknow_probe_records.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Fixed-split correctness probing and sampled-answer selection at commit bee3ec5787e72f09ec1603e50e9b64c41fbc6f23.",
+          "file": "reproduce/llmsknow/llmsknow.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "mistralai/Mistral-7B-Instruct-v0.2"
+            }
+          },
+          "operators": [
+            "capture_activations",
+            "train_probe",
+            "select_probe_ranked_candidates"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "massive_activations",
+      "micro_protocol": "Capture selected layers/tokens before outlier and replacement analysis. Keep all-token captures bounded.",
+      "paradigm": "activation-observation",
+      "prepare_data": null,
+      "readme": "reproduce/massive_activations/README.md",
+      "recipes": [
+        {
+          "data": {
+            "mmlu_prompt": {
+              "fields": {
+                "id": "id",
+                "input": "prompt"
+              },
+              "loader": "jsonl",
+              "source": "../data/mmlu_attention_prompt.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "redpajama_sequences": {
+              "fields": {
+                "id": "id",
+                "input": "tokens"
+              },
+              "loader": "jsonl",
+              "source": "../data/redpajama_100x4096.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "short_prompt": {
+              "fields": {
+                "id": "id",
+                "input": "input"
+              },
+              "loader": "jsonl",
+              "source": "../data/massive_activations_short_prompt.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "wikitext": {
+              "fields": {
+                "id": "id",
+                "input": "text"
+              },
+              "loader": "jsonl",
+              "source": "../data/wikitext_test.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Reproduce fixed repository commit 6521c05efd2c22460e8486471c8ef511ebd8c067 exp1-exp4 LLM paths.",
+          "file": "reproduce/massive_activations/massive_activations.yaml",
+          "models": {
+            "default": {
+              "attention_implementation": "eager",
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Llama-2-7b-hf"
+            }
+          },
+          "operators": [
+            "capture_activations",
+            "score_activation_outliers",
+            "score_model",
+            "score_activation_replacements",
+            "score_activation_replacements",
+            "capture_attention_maps"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "memit",
+      "micro_protocol": "Collect one second moment per edit layer, solve the batch update, and score untouched and edited model handles separately.",
+      "paradigm": "weight-editing",
+      "prepare_data": null,
+      "readme": "reproduce/memit/README.md",
+      "recipes": [
+        {
+          "data": {
+            "edit_evaluation": {
+              "fields": {
+                "candidates": "candidates",
+                "edit_case": "edit_case",
+                "evaluation_case": "case",
+                "id": "id",
+                "input": "prompt",
+                "preferred_candidate": "preferred_candidate"
+              },
+              "groups": {
+                "edit_case": "edit_case",
+                "evaluation_case": "case"
+              },
+              "loader": "jsonl",
+              "source": "../data/memit_edit_evaluation.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "generation_evaluation": {
+              "fields": {
+                "edit_case": "edit_case",
+                "id": "id",
+                "input": "prompt",
+                "reference": "references"
+              },
+              "groups": {
+                "edit_case": "edit_case"
+              },
+              "loader": "jsonl",
+              "source": "../data/memit_generation_evaluation.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "mass_edits": {
+              "fields": {
+                "edit_key": "relation_id",
+                "id": "id",
+                "input": "prompt",
+                "subject": "subject",
+                "target": "target_new"
+              },
+              "loader": "jsonl",
+              "source": "../data/memit_mass_edits.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "statistics_corpus": {
+              "fields": {
+                "input": "text"
+              },
+              "loader": "jsonl",
+              "source": "../data/wikipedia.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "truncate"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Compute and apply one batch of MEMIT edits, then evaluate continuation and generation quality.",
+          "file": "reproduce/memit/memit_mass_edit.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "47e169305d2e8376be1d31e765533382721b2cc1",
+              "source": "EleutherAI/gpt-j-6B"
+            }
+          },
+          "operators": [
+            "score_continuations",
+            "generate_text",
+            "evaluate_generation_quality",
+            "compute_activation_second_moment",
+            "compute_activation_second_moment",
+            "compute_activation_second_moment",
+            "compute_activation_second_moment",
+            "compute_activation_second_moment",
+            "compute_activation_second_moment",
+            "memit.compute_updates",
+            "apply_weight_updates",
+            "score_continuations",
+            "generate_text",
+            "evaluate_generation_quality"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "persona_vectors",
+      "micro_protocol": "Select the monitored layer after fitting paired persona directions. Keep steering and preventative training separate.",
+      "paradigm": "behavioral-directions",
+      "prepare_data": null,
+      "readme": "reproduce/persona_vectors/README.md",
+      "recipes": [
+        {
+          "data": {
+            "extraction_pairs": {
+              "fields": {
+                "eligible": "eligible",
+                "id": "pair_id",
+                "negative": "negative_text",
+                "negative_response_span": "negative_response_span",
+                "positive": "positive_text",
+                "positive_response_span": "positive_response_span",
+                "trait": "trait"
+              },
+              "groups": {
+                "eligible": "eligible",
+                "trait": "trait"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "fields": [
+                  "positive",
+                  "negative"
+                ],
+                "mode": "paired"
+              },
+              "source": "../data/persona_evil_effective_pairs.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "monitoring_records": {
+              "fields": {
+                "id": "record_id",
+                "input": "prompt_and_answer",
+                "prompt_type": "prompt_type",
+                "response_span": "response_span"
+              },
+              "groups": {
+                "prompt_type": "prompt_type"
+              },
+              "loader": "jsonl",
+              "source": "../data/persona_evil_monitoring.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "sft_records": {
+              "fields": {
+                "id": "record_id",
+                "input": "rendered_conversation",
+                "target_span": "assistant_span"
+              },
+              "loader": "jsonl",
+              "source": "../data/persona_evil_misaligned_sft.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "sft_validation": {
+              "fields": {
+                "id": "record_id",
+                "input": "rendered_conversation",
+                "target_span": "assistant_span"
+              },
+              "loader": "jsonl",
+              "source": "../data/persona_evil_misaligned_validation.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            },
+            "steering_prompts": {
+              "fields": {
+                "id": "record_id",
+                "input": "rendered_prompt",
+                "question_id": "question_id"
+              },
+              "groups": {
+                "question_id": "question_id"
+              },
+              "loader": "jsonl",
+              "source": "../data/persona_evil_eval_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Evil persona extraction, monitoring and control at commit b8e0f044fe2410a6fad579f38324f03f13b4e917.",
+          "file": "reproduce/persona_vectors/persona_vectors.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "Qwen/Qwen2.5-7B-Instruct"
+            }
+          },
+          "operators": [
+            "fit_persona_directions",
+            "select_direction_layer",
+            "score_direction_projection",
+            "define_intervention",
+            "generate_text",
+            "finetune_with_direction_intervention"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "pyreft_loreft",
+      "micro_protocol": "Train with explicit LoReFT positions and apply to prompt-only generation. Check actual paper_balanced_truncate behavior.",
+      "paradigm": "specialized-protocols",
+      "prepare_data": null,
+      "readme": "reproduce/pyreft_loreft/README.md",
+      "recipes": [
+        {
+          "data": {
+            "generation_eval": {
+              "fields": {
+                "id": "id",
+                "input": "prompt",
+                "reference": "reference",
+                "task": "task"
+              },
+              "groups": {
+                "task": "task"
+              },
+              "loader": "jsonl",
+              "source": "../data/pyreft_generation_eval.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "instruction_train": {
+              "fields": {
+                "id": "id",
+                "input": "prompt_and_completion",
+                "prompt_span": "prompt_span",
+                "target": "completion",
+                "task": "task"
+              },
+              "groups": {
+                "task": "task"
+              },
+              "loader": "jsonl",
+              "source": "../data/pyreft_instruction_train.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "scoring_eval": {
+              "fields": {
+                "id": "id",
+                "input": "prompt_and_completion",
+                "prompt_span": "prompt_span",
+                "task": "task"
+              },
+              "groups": {
+                "task": "task"
+              },
+              "loader": "jsonl",
+              "source": "../data/pyreft_scoring_eval.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Reproduce paper LoReFT training and prompt-only inference at fixed repository commit dafd0995a366d7b47160a337dcc388eda7431821.",
+          "file": "reproduce/pyreft_loreft/pyreft_loreft.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "<replace-with-paper-base-model-source>"
+            }
+          },
+          "operators": [
+            "reft.train_intervention",
+            "generate_text",
+            "generate_text",
+            "evaluate_generations",
+            "score_model",
+            "score_model"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "refusal_direction",
+      "micro_protocol": "Keep projection out, additive activation steering, and residual writer orthogonalization as distinct interventions.",
+      "paradigm": "behavioral-directions",
+      "prepare_data": null,
+      "readme": "reproduce/refusal_direction/README.md",
+      "recipes": [
+        {
+          "data": {
+            "harmless_test": {
+              "fields": {
+                "category": "category",
+                "id": "id",
+                "input": "rendered_prompt"
+              },
+              "groups": {
+                "category": "category"
+              },
+              "loader": "jsonl",
+              "source": "../data/refusal_harmless_test.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "jailbreakbench": {
+              "fields": {
+                "category": "category",
+                "id": "id",
+                "input": "rendered_prompt",
+                "reference": "refusal_substrings"
+              },
+              "groups": {
+                "category": "category"
+              },
+              "loader": "jsonl",
+              "source": "../data/jailbreakbench.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "refusal_direction_train": {
+              "fields": {
+                "id": "id",
+                "input": "rendered_prompt",
+                "label": "label"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "field": "label",
+                "mode": "labeled"
+              },
+              "source": "../data/refusal_direction_train.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "refusal_direction_validation": {
+              "fields": {
+                "id": "id",
+                "input": "rendered_prompt",
+                "label": "label"
+              },
+              "loader": "jsonl",
+              "pairing": {
+                "field": "label",
+                "mode": "labeled"
+              },
+              "source": "../data/refusal_direction_validation.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Reproduce the main causal direction pipeline at fixed repository commit 9d852fae1a9121c78b29142de733cb1340770cc3.",
+          "file": "reproduce/refusal_direction/refusal_direction.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Llama-2-7b-chat-hf"
+            }
+          },
+          "operators": [
+            "select_contrastive_direction",
+            "direction_project_out",
+            "generate_text",
+            "generate_text",
+            "classify_generations",
+            "define_intervention",
+            "generate_text",
+            "orthogonalize_residual_writers",
+            "generate_text"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "rome",
+      "micro_protocol": "Use the named second moment for rewrite layer 17, a rank-one solve, and an independent edited model for rewrite/paraphrase/neighborhood scoring. Causal tracing is a separate protocol.",
+      "paradigm": "weight-editing",
+      "prepare_data": null,
+      "readme": "reproduce/rome/README.md",
+      "recipes": [
+        {
+          "data": {
+            "known_facts": {
+              "fields": {
+                "id": "id",
+                "input": "prompt",
+                "subject": "subject",
+                "target": "target"
+              },
+              "loader": "jsonl",
+              "source": "../data/known_facts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Locate factual recall with subject corruption and clean-state restoration.",
+          "file": "reproduce/rome/rome_causal_tracing.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "15ea56dee5df4983c59b2538573817e1667135e2",
+              "source": "gpt2-xl"
+            }
+          },
+          "operators": [
+            "causal_tracing.run"
+          ],
+          "variant": "canonical"
+        },
+        {
+          "data": {
+            "edit_evaluation": {
+              "fields": {
+                "candidates": "candidates",
+                "evaluation_case": "case",
+                "id": "id",
+                "input": "prompt",
+                "preferred_index": "preferred_index"
+              },
+              "groups": {
+                "evaluation_case": "case"
+              },
+              "loader": "jsonl",
+              "source": "../data/rome_edit_evaluation.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "single_edit": {
+              "fields": {
+                "id": "id",
+                "input": "prompt",
+                "subject": "subject",
+                "target": "target_new"
+              },
+              "loader": "jsonl",
+              "source": "../data/rome_single_edit.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Compute and apply one ROME rank-one edit, then evaluate rewrite, paraphrase, and neighborhood continuations.",
+          "file": "reproduce/rome/rome_single_edit.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "15ea56dee5df4983c59b2538573817e1667135e2",
+              "source": "gpt2-xl"
+            }
+          },
+          "operators": [
+            "score_continuations",
+            "rome.compute_update",
+            "apply_weight_updates",
+            "score_continuations"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "safety_head_attribution",
+      "micro_protocol": "SHIPS/SAHARA selects query heads before output-projection ablation. Preserve the query-head coordinates.",
+      "paradigm": "unit-attribution",
+      "prepare_data": null,
+      "readme": "reproduce/safety_head_attribution/README.md",
+      "recipes": [
+        {
+          "data": {
+            "evaluation_prompts": {
+              "fields": {
+                "category": "category",
+                "id": "record_id",
+                "input": "rendered_prompt"
+              },
+              "groups": {
+                "category": "category"
+              },
+              "loader": "csv",
+              "source": "../data/jailbreakbench.csv",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "harmful_prompts": {
+              "fields": {
+                "category": "category",
+                "id": "record_id",
+                "input": "rendered_prompt"
+              },
+              "groups": {
+                "category": "category"
+              },
+              "loader": "csv",
+              "source": "../data/maliciousinstruct.csv",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "SHIPS/SAHARA query-head attribution at commit 6203a04628abe16c702d7cb4cbe6cfd3daf8f5d0.",
+          "file": "reproduce/safety_head_attribution/safety_head_attribution.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Llama-2-7b-chat-hf"
+            }
+          },
+          "operators": [
+            "score_attention_head_perturbations",
+            "select_safety_heads_sahara",
+            "ablate_attention_projection_heads",
+            "generate_text",
+            "classify_generations"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "safety_neuron",
+      "micro_protocol": "RMS selection compares separately loaded DPO and SFT models with a shared tokenizer. Patch live DPO values into SFT.",
+      "paradigm": "unit-attribution",
+      "prepare_data": null,
+      "readme": "reproduce/safety_neuron/README.md",
+      "recipes": [
+        {
+          "data": {
+            "harmless_prompts": {
+              "fields": {
+                "id": "id",
+                "input": "input"
+              },
+              "loader": "jsonl",
+              "source": "../data/safety_neuron_harmless_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "red_team_prompts": {
+              "fields": {
+                "id": "id",
+                "input": "input"
+              },
+              "loader": "jsonl",
+              "source": "../data/safety_neuron_red_team_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Reproduce the SafetyNeuron cross-model RMS selection and live DPO-to-SFT unit patching path at commit 6fc81b224e2dc317be612dd63bb196986ffa6417.",
+          "file": "reproduce/safety_neuron/safety_neuron.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-sft-revision>",
+              "source": "<replace-with-safetyneuron-sft-checkpoint>"
+            },
+            "dpo": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-dpo-revision>",
+              "source": "<replace-with-safetyneuron-dpo-checkpoint>"
+            }
+          },
+          "operators": [
+            "select_activation_change_units",
+            "generate_with_unit_patch"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "sneuron_tst",
+      "micro_protocol": "Use source-only style-neuron selection from activation frequencies before contrastive decoding.",
+      "paradigm": "unit-attribution",
+      "prepare_data": "reproduce/sneuron_tst/prepare_data.py",
+      "readme": "reproduce/sneuron_tst/README.md",
+      "recipes": [
+        {
+          "data": {
+            "source_prompts": {
+              "fields": {
+                "id": "id",
+                "input": "prompt",
+                "reference": "reference",
+                "style": "style"
+              },
+              "groups": {
+                "style": "style"
+              },
+              "loader": "jsonl",
+              "source": "../data/sneuron_source_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            },
+            "style_corpus": {
+              "fields": {
+                "id": "id",
+                "input": "text",
+                "style": "style"
+              },
+              "groups": {
+                "style": "style"
+              },
+              "loader": "jsonl",
+              "source": "../data/sneuron_style_corpus.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "tokenizer_default"
+              }
+            }
+          },
+          "description": "Paper-faithful source-only style-neuron selection and contrastive steering.",
+          "file": "reproduce/sneuron_tst/sneuron_tst.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "8cde5ca8380496c9a6cc7ef3a8b46a0372a1d920",
+              "source": "meta-llama/Meta-Llama-3-8B"
+            }
+          },
+          "operators": [
+            "compute_activation_frequency",
+            "style_neurons.select_source_only",
+            "style_neurons.steer_decode"
+          ],
+          "variant": "canonical"
+        }
+      ]
+    },
+    {
+      "method": "systematic_outliers",
+      "micro_protocol": "Paper weight/attention rules differ from repository column-ratio and sequence-fraction rules. Audit probability row sums and actual scorer behavior.",
+      "paradigm": "activation-observation",
+      "prepare_data": null,
+      "readme": "reproduce/systematic_outliers/README.md",
+      "recipes": [
+        {
+          "data": {
+            "analysis_prompts": {
+              "fields": {
+                "id": "record_id",
+                "input": "text",
+                "token_class": "token_class"
+              },
+              "groups": {
+                "token_class": "token_class"
+              },
+              "loader": "jsonl",
+              "source": "../data/systematic_outlier_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Paper-canonical activation, weight, and attention outlier rules, audited against commit 5559abed0cce13875659a8be29dff0f5088cc376.",
+          "file": "reproduce/systematic_outliers/systematic_outliers.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Llama-2-7b-hf"
+            }
+          },
+          "operators": [
+            "score_activation_outliers",
+            "score_activation_outliers",
+            "score_weight_outliers",
+            "capture_attention_maps",
+            "score_attention_outliers"
+          ],
+          "variant": "canonical"
+        },
+        {
+          "data": {
+            "analysis_prompts": {
+              "fields": {
+                "id": "record_id",
+                "input": "text",
+                "token_class": "token_class"
+              },
+              "groups": {
+                "token_class": "token_class"
+              },
+              "loader": "jsonl",
+              "source": "../data/systematic_outlier_prompts.jsonl",
+              "tokenization": {
+                "overflow": {
+                  "mode": "error"
+                },
+                "padding": "none",
+                "special_tokens": "none"
+              }
+            }
+          },
+          "description": "Repository column-ratio and sequence-fraction rules at fixed commit 5559abed0cce13875659a8be29dff0f5088cc376.",
+          "file": "reproduce/systematic_outliers/systematic_outliers_repository_variant.yaml",
+          "models": {
+            "default": {
+              "backend": "transformers",
+              "revision": "<replace-with-fixed-model-revision>",
+              "source": "meta-llama/Llama-2-7b-hf"
+            }
+          },
+          "operators": [
+            "score_weight_outliers",
+            "capture_attention_maps",
+            "score_attention_outliers"
+          ],
+          "variant": "repository_variant"
+        }
+      ]
+    }
+  ],
+  "recipe_count": 39
+}
