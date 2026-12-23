@@ -19,6 +19,7 @@ training, and circuit discovery into a shared workflow.
 - [Requirements](#requirements)
 - [Getting Started](#getting-started)
   - [Installation](#installation)
+  - [MIWeave Agent Skill](#miweave-agent-skill)
   - [Your First Experiment](#your-first-experiment)
   - [Prepare Your Own Model and Data](#prepare-your-own-model-and-data)
   - [Run Your Own Experiment](#run-your-own-experiment)
@@ -172,6 +173,44 @@ If CUDA, NPU, or another accelerator environment is already configured, use its 
 PyTorch installation and install the project with `python -m pip install -e .`.
 The Python package provides the `mi` library and command-line entry point; examples,
 resource scripts, and documentation are supplied by this Git repository.
+
+### MIWeave Agent Skill
+
+The [MIWeave Agent Skill](skills/miweave/SKILL.md) helps compatible coding agents
+reproduce papers, design operators, and diagnose configs or runs. Copy the full
+`skills/miweave/` directory from this checkout so its workflows, references, and
+scripts travel together. Replace `/path/to/MIWeave` with the checkout path and
+use the skills directory configured for your agent. These commands use
+`.agents/skills`.
+
+For **project-local installation**, run from the target project's root:
+
+```bash
+mkdir -p .agents/skills
+cp -R /path/to/MIWeave/skills/miweave .agents/skills/
+```
+
+For **global installation** across your projects:
+
+```bash
+mkdir -p "$HOME/.agents/skills"
+cp -R /path/to/MIWeave/skills/miweave "$HOME/.agents/skills/"
+```
+
+Ask your agent to use the `miweave` skill and provide the paper, proposed
+operator, or failing YAML and error. The skill includes recipe metadata and
+reference material for external projects. Its query helper uses Python 3.11+
+and can read the bundled material on its own. Install MIWeave in the active
+Python environment for live operator lookup and `mi` validation and execution.
+In an external project, the operator design workflow produces a Spec Card and
+explains how to implement it in a MIWeave source checkout.
+
+From the target project, check a project-local installation with the following
+command. For a global installation, use the script path under `$HOME/.agents/skills`.
+
+```bash
+python .agents/skills/miweave/scripts/query_miweave.py env
+```
 
 ### Your First Experiment
 

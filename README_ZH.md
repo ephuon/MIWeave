@@ -18,6 +18,7 @@
 - [环境要求](#环境要求)
 - [开始使用](#开始使用)
   - [安装](#安装)
+  - [MIWeave 协作技能](#miweave-协作技能)
   - [第一个实验](#第一个实验)
   - [准备自己的模型和数据](#准备自己的模型和数据)
   - [运行自己的实验](#运行自己的实验)
@@ -156,6 +157,38 @@ python -m pip install -e . -c .github/ci-constraints.txt
 已有 CUDA、NPU 或其他加速器环境时，使用与设备匹配的 PyTorch，
 再运行 `python -m pip install -e .` 安装项目。
 Python 软件包提供 `mi` 库与命令行入口；示例、资源脚本及文档由本 Git 仓库提供。
+
+### MIWeave 协作技能
+
+[MIWeave 协作技能](skills/miweave/SKILL.md)可帮助兼容的编程智能体复现论文、设计新算子，
+以及排查配置或运行问题。请从此源码仓库复制完整的 `skills/miweave/` 目录，让工作流、参考资料和脚本一并安装。
+请将 `/path/to/MIWeave` 替换为本地源码仓库路径，并使用智能体所配置的技能目录。以下命令使用
+`.agents/skills`。
+
+**在单个项目中安装**时，请在目标项目根目录执行以下命令。
+
+```bash
+mkdir -p .agents/skills
+cp -R /path/to/MIWeave/skills/miweave .agents/skills/
+```
+
+如需**全局安装**以供多个项目使用，请执行以下命令。
+
+```bash
+mkdir -p "$HOME/.agents/skills"
+cp -R /path/to/MIWeave/skills/miweave "$HOME/.agents/skills/"
+```
+
+请让智能体使用 `miweave` 技能，并提供待复现的论文、拟设计的算子，或出错的 YAML 和错误信息。
+技能为外部项目内置了配方元数据和参考资料。查询脚本可在 Python 3.11 或更高版本中独立读取内置资料。
+要查询当前环境中的算子，或使用 `mi` 验证并运行实验，请在当前 Python 环境中安装 MIWeave。
+在外部项目中，算子设计工作流会生成算子规格卡，并说明如何在 MIWeave 源码仓库中实现该算子。
+
+在目标项目中使用下列命令检查项目内安装。全局安装时请改用 `$HOME/.agents/skills` 下的脚本路径。
+
+```bash
+python .agents/skills/miweave/scripts/query_miweave.py env
+```
 
 ### 第一个实验
 
